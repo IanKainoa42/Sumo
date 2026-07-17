@@ -14,7 +14,8 @@ final class BallArenaScene: SKScene, SKPhysicsContactDelegate {
 
     private var player = SKNode()
     private var rival = SKNode()
-    private var moveVector = CGVector.zero
+    private var joystickVector = CGVector.zero
+    private var tiltVector = CGVector.zero
     private var baseArenaRadius: CGFloat = 150
     private var currentArenaRadius: CGFloat = 150
     private var roundStartedAt: TimeInterval = 0
@@ -51,13 +52,17 @@ final class BallArenaScene: SKScene, SKPhysicsContactDelegate {
     }
 
     func setMovement(_ vector: CGVector) {
-        moveVector = vector
+        joystickVector = vector
+    }
+
+    func setTiltMovement(_ vector: CGVector) {
+        tiltVector = vector
     }
 
     func activateBoost() {
         guard session.canBoost, session.roundState == .playing else { return }
 
-        var direction = moveVector.normalized
+        var direction = combinedMovement.normalized
         if direction.length < 0.1 {
             direction = CGVector(
                 dx: rival.position.x - player.position.x,
@@ -74,7 +79,7 @@ final class BallArenaScene: SKScene, SKPhysicsContactDelegate {
 
     func startRound() {
         session.resetRound()
-        moveVector = .zero
+        joystickVector = .zero
         roundStartedAt = lastUpdateTime > 0 ? lastUpdateTime + 3 : 0
         boostReadyAt = lastUpdateTime
         rivalBoostReadyAt = lastUpdateTime + 10
@@ -356,8 +361,16 @@ final class BallArenaScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func applyPlayerMovement(deltaTime: TimeInterval) {
-        let force = moveVector.normalized * (moveVector.length * 215)
+        let movement = combinedMovement
+        let force = movement.normalized * (movement.length * 215)
         player.physicsBody?.applyForce(force * CGFloat(deltaTime * 60))
+    }
+
+    private var combinedMovement: CGVector {
+        MovementInputMixer.combined(
+            joystick: joystickVector,
+            tilt: tiltVector
+        )
     }
 
     private func applyRivalAI(currentTime: TimeInterval, deltaTime: TimeInterval) {

@@ -5,7 +5,9 @@ struct GameView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var session: GameSession
     @State private var scene: BallArenaScene
+    @State private var tiltController = TiltController()
     @State private var boostFeedback = 0
+    @State private var tiltFeedback = 0
 
     init() {
         let session = GameSession()
@@ -49,7 +51,11 @@ struct GameView: View {
                     ControlsView(
                         boostCharge: session.boostCharge,
                         canBoost: session.canBoost,
+                        tiltAvailable: tiltController.isAvailable,
+                        tiltEnabled: tiltController.isEnabled,
                         onMovementChanged: scene.setMovement,
+                        onToggleTilt: toggleTilt,
+                        onRecenterTilt: recenterTilt,
                         onBoost: boost
                     )
                     .padding(.horizontal, 22)
@@ -75,8 +81,23 @@ struct GameView: View {
         .animation(.spring(response: 0.42, dampingFraction: 0.82), value: session.roundState)
         .animation(.spring(response: 0.28, dampingFraction: 0.68), value: session.countdown)
         .sensoryFeedback(.impact(weight: .heavy), trigger: boostFeedback)
+        .sensoryFeedback(.selection, trigger: tiltFeedback)
+        .onAppear {
+            tiltController.start()
+        }
+        .onDisappear {
+            tiltController.stop()
+        }
+        .onChange(of: tiltController.vector) { _, newVector in
+            scene.setTiltMovement(newVector)
+        }
         .onChange(of: scenePhase) { _, newPhase in
             scene.isPaused = newPhase != .active
+            if newPhase == .active {
+                tiltController.start()
+            } else {
+                tiltController.stop()
+            }
         }
         .statusBarHidden()
     }
@@ -85,6 +106,18 @@ struct GameView: View {
         guard session.canBoost else { return }
         boostFeedback += 1
         scene.activateBoost()
+    }
+
+    private func toggleTilt() {
+        guard tiltController.isAvailable else { return }
+        tiltFeedback += 1
+        tiltController.toggle()
+    }
+
+    private func recenterTilt() {
+        guard tiltController.isAvailable, tiltController.isEnabled else { return }
+        tiltFeedback += 1
+        tiltController.recenter()
     }
 }
 
@@ -198,14 +231,27 @@ private struct ScoreBadge: View {
 private struct ControlsView: View {
     let boostCharge: CGFloat
     let canBoost: Bool
+    let tiltAvailable: Bool
+    let tiltEnabled: Bool
     let onMovementChanged: (CGVector) -> Void
+    let onToggleTilt: () -> Void
+    let onRecenterTilt: () -> Void
     let onBoost: () -> Void
 
     var body: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .bottom, spacing: 10) {
             JoystickView(onChanged: onMovementChanged)
 
-            Spacer()
+            Spacer(minLength: 2)
+
+            TiltAssistControl(
+                isAvailable: tiltAvailable,
+                isEnabled: tiltEnabled,
+                onToggle: onToggleTilt,
+                onRecenter: onRecenterTilt
+            )
+
+            Spacer(minLength: 2)
 
             Button(action: onBoost) {
                 ZStack {
@@ -253,6 +299,67 @@ private struct ControlsView: View {
             .disabled(!canBoost)
             .accessibilityLabel(canBoost ? "Boost ready" : "Boost charging")
         }
+    }
+}
+
+private struct TiltAssistControl: View {
+    let isAvailable: Bool
+    let isEnabled: Bool
+    let onToggle: () -> Void
+    let onRecenter: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Button(action: onToggle) {
+                VStack(spacing: 3) {
+                    Image(systemName: "gyroscope")
+                        .font(.system(size: 21, weight: .bold))
+                    Text(label)
+                        .font(.system(size: 8, weight: .black, design: .rounded))
+                }
+                .foregroundStyle(foregroundColor)
+                .frame(width: 62, height: 58)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18)
+                        .stroke(borderColor, lineWidth: 1.5)
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(!isAvailable)
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityHint("Tilt assist makes fine steering adjustments")
+
+            Button(action: onRecenter) {
+                Label("CENTER", systemImage: "scope")
+                    .font(.system(size: 8, weight: .black, design: .rounded))
+                    .foregroundStyle(.white.opacity(isAvailable && isEnabled ? 0.74 : 0.25))
+            }
+            .buttonStyle(.plain)
+            .disabled(!isAvailable || !isEnabled)
+            .accessibilityLabel("Recenter tilt controls")
+        }
+        .frame(width: 68)
+    }
+
+    private var label: String {
+        guard isAvailable else { return "NO TILT" }
+        return isEnabled ? "TILT ON" : "TILT OFF"
+    }
+
+    private var accessibilityLabel: String {
+        guard isAvailable else { return "Tilt assist unavailable on this device" }
+        return isEnabled ? "Turn tilt assist off" : "Turn tilt assist on"
+    }
+
+    private var foregroundColor: Color {
+        guard isAvailable else { return .white.opacity(0.25) }
+        return isEnabled ? Color(red: 0.35, green: 1, blue: 0.72) : .white.opacity(0.52)
+    }
+
+    private var borderColor: Color {
+        guard isAvailable, isEnabled else { return .white.opacity(0.1) }
+        return Color(red: 0.35, green: 1, blue: 0.72).opacity(0.7)
     }
 }
 

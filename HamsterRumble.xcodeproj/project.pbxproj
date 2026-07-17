@@ -8,9 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		0B61EA904C35D5FB6796C411 /* BallArenaScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDC5B533B1D463008E863CA /* BallArenaScene.swift */; };
+		1743177082F6EB0D79CE866C /* TiltController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72AD9444CCE82E025C523B9A /* TiltController.swift */; };
 		368053F56DED6F7EAB6E0D8C /* ArenaRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC996A138F435C27FCAE851 /* ArenaRulesTests.swift */; };
 		46A4F9DFB0CF2BAFB3DA0DBB /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F2A66EA45B1AC07F65AE7A /* GameView.swift */; };
 		573B6A0618DF8B13B62DB01B /* ArenaRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAAAA2C9CAABFE0AD6459967 /* ArenaRules.swift */; };
+		906FCA9B2443817720B19BE6 /* MovementInputMixer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A3FB8E27F2008E704B56DD8 /* MovementInputMixer.swift */; };
 		E0DC281CB7B165EBE5F892E7 /* HamsterRumbleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 279909AF65BCBF88D4BAD21E /* HamsterRumbleApp.swift */; };
 		EC416019D838431B274C9CB2 /* GameSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1C538F26DF71EB58F183BE /* GameSession.swift */; };
 /* End PBXBuildFile section */
@@ -31,6 +33,8 @@
 		3700089175A2750273F8A948 /* HamsterRumble.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HamsterRumble.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5DC996A138F435C27FCAE851 /* ArenaRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaRulesTests.swift; sourceTree = "<group>"; };
 		6D1C538F26DF71EB58F183BE /* GameSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSession.swift; sourceTree = "<group>"; };
+		72AD9444CCE82E025C523B9A /* TiltController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TiltController.swift; sourceTree = "<group>"; };
+		9A3FB8E27F2008E704B56DD8 /* MovementInputMixer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementInputMixer.swift; sourceTree = "<group>"; };
 		9E7666716391432474E49149 /* HamsterRumbleTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HamsterRumbleTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D4F2A66EA45B1AC07F65AE7A /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
 		EAAAA2C9CAABFE0AD6459967 /* ArenaRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaRules.swift; sourceTree = "<group>"; };
@@ -43,6 +47,8 @@
 				EAAAA2C9CAABFE0AD6459967 /* ArenaRules.swift */,
 				1DDC5B533B1D463008E863CA /* BallArenaScene.swift */,
 				6D1C538F26DF71EB58F183BE /* GameSession.swift */,
+				9A3FB8E27F2008E704B56DD8 /* MovementInputMixer.swift */,
+				72AD9444CCE82E025C523B9A /* TiltController.swift */,
 			);
 			path = Game;
 			sourceTree = "<group>";
@@ -147,11 +153,11 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					19547898C3EA8D18E3B8A7B6 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = WC46K49VFA;
 						ProvisioningStyle = Automatic;
 					};
 					CB2077A77B8199B7788F3555 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = WC46K49VFA;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -186,6 +192,8 @@
 				EC416019D838431B274C9CB2 /* GameSession.swift in Sources */,
 				46A4F9DFB0CF2BAFB3DA0DBB /* GameView.swift in Sources */,
 				E0DC281CB7B165EBE5F892E7 /* HamsterRumbleApp.swift in Sources */,
+				906FCA9B2443817720B19BE6 /* MovementInputMixer.swift in Sources */,
+				1743177082F6EB0D79CE866C /* TiltController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -244,7 +252,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -303,7 +311,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -341,9 +349,10 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hamster Rumble";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Tilt assist uses your iPhone motion sensors for fine steering adjustments.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -398,9 +407,10 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hamster Rumble";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Tilt assist uses your iPhone motion sensors for fine steering adjustments.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

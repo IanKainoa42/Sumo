@@ -39,5 +39,33 @@ final class ArenaRulesTests: XCTestCase {
             .player
         )
     }
-}
 
+    func testTiltProvidesFineAdjustmentWithoutJoystickInput() {
+        let mixed = MovementInputMixer.combined(
+            joystick: .zero,
+            tilt: CGVector(dx: 0.5, dy: -0.25)
+        )
+
+        XCTAssertEqual(mixed.dx, 0.16, accuracy: 0.001)
+        XCTAssertEqual(mixed.dy, -0.08, accuracy: 0.001)
+    }
+
+    func testTiltAdjustsRatherThanOverpoweringJoystick() {
+        let mixed = MovementInputMixer.combined(
+            joystick: CGVector(dx: 0.6, dy: 0),
+            tilt: CGVector(dx: -1, dy: 1)
+        )
+
+        XCTAssertEqual(mixed.dx, 0.28, accuracy: 0.001)
+        XCTAssertEqual(mixed.dy, 0.32, accuracy: 0.001)
+    }
+
+    func testCombinedInputIsClampedToUnitLength() {
+        let mixed = MovementInputMixer.combined(
+            joystick: CGVector(dx: 1, dy: 1),
+            tilt: CGVector(dx: 1, dy: 1)
+        )
+
+        XCTAssertEqual(hypot(mixed.dx, mixed.dy), 1, accuracy: 0.001)
+    }
+}
