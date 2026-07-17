@@ -15,6 +15,7 @@
 		906FCA9B2443817720B19BE6 /* MovementInputMixer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A3FB8E27F2008E704B56DD8 /* MovementInputMixer.swift */; };
 		E0DC281CB7B165EBE5F892E7 /* HamsterRumbleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 279909AF65BCBF88D4BAD21E /* HamsterRumbleApp.swift */; };
 		EC416019D838431B274C9CB2 /* GameSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1C538F26DF71EB58F183BE /* GameSession.swift */; };
+		FE565B122B29A49737DE16CC /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BDA30B85E5D6632F27D9EE8 /* HomeView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,6 +32,7 @@
 		1DDC5B533B1D463008E863CA /* BallArenaScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallArenaScene.swift; sourceTree = "<group>"; };
 		279909AF65BCBF88D4BAD21E /* HamsterRumbleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HamsterRumbleApp.swift; sourceTree = "<group>"; };
 		3700089175A2750273F8A948 /* HamsterRumble.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HamsterRumble.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3BDA30B85E5D6632F27D9EE8 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		5DC996A138F435C27FCAE851 /* ArenaRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaRulesTests.swift; sourceTree = "<group>"; };
 		6D1C538F26DF71EB58F183BE /* GameSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSession.swift; sourceTree = "<group>"; };
 		72AD9444CCE82E025C523B9A /* TiltController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TiltController.swift; sourceTree = "<group>"; };
@@ -57,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				D4F2A66EA45B1AC07F65AE7A /* GameView.swift */,
+				3BDA30B85E5D6632F27D9EE8 /* HomeView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -192,6 +195,7 @@
 				EC416019D838431B274C9CB2 /* GameSession.swift in Sources */,
 				46A4F9DFB0CF2BAFB3DA0DBB /* GameView.swift in Sources */,
 				E0DC281CB7B165EBE5F892E7 /* HamsterRumbleApp.swift in Sources */,
+				FE565B122B29A49737DE16CC /* HomeView.swift in Sources */,
 				906FCA9B2443817720B19BE6 /* MovementInputMixer.swift in Sources */,
 				1743177082F6EB0D79CE866C /* TiltController.swift in Sources */,
 			);

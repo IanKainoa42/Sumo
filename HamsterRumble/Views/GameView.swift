@@ -8,11 +8,13 @@ struct GameView: View {
     @State private var tiltController = TiltController()
     @State private var boostFeedback = 0
     @State private var tiltFeedback = 0
+    private let onExit: () -> Void
 
-    init() {
+    init(onExit: @escaping () -> Void = {}) {
         let session = GameSession()
         _session = State(initialValue: session)
         _scene = State(initialValue: BallArenaScene(session: session))
+        self.onExit = onExit
     }
 
     var body: some View {
@@ -36,7 +38,7 @@ struct GameView: View {
             .allowsHitTesting(false)
 
             VStack(spacing: 0) {
-                GameHeader(session: session)
+                GameHeader(session: session, onExit: onExit)
                     .padding(.horizontal, 18)
                     .padding(.top, 10)
 
@@ -156,6 +158,7 @@ private struct CountdownView: View {
 
 private struct GameHeader: View {
     let session: GameSession
+    let onExit: () -> Void
 
     var body: some View {
         VStack(spacing: 10) {
@@ -187,11 +190,21 @@ private struct GameHeader: View {
 
                 Spacer()
 
-                ScoreBadge(
-                    title: "RIVAL",
-                    score: session.rivalScore,
-                    color: Color(red: 1, green: 0.3, blue: 0.4)
-                )
+                VStack(alignment: .trailing, spacing: 4) {
+                    ScoreBadge(
+                        title: "RIVAL",
+                        score: session.rivalScore,
+                        color: Color(red: 1, green: 0.3, blue: 0.4)
+                    )
+
+                    Button(action: onExit) {
+                        Label("LEAVE", systemImage: "house.fill")
+                            .font(.system(size: 8, weight: .black, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.58))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Leave match and return home")
+                }
             }
 
             HStack(spacing: 8) {

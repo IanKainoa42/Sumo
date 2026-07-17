@@ -2,11 +2,23 @@ import SwiftUI
 
 @main
 struct HamsterRumbleApp: App {
+    @State private var isPlaying = false
+
     var body: some Scene {
         WindowGroup {
-            GameView()
+            Group {
+                if isPlaying {
+                    GameView {
+                        isPlaying = false
+                    }
+                } else {
+                    HomeView {
+                        isPlaying = true
+                    }
+                }
+            }
+            .animation(.snappy(duration: 0.34), value: isPlaying)
                 .preferredColorScheme(.dark)
         }
     }
 }
-
