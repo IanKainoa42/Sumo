@@ -1,18 +1,11 @@
 import SceneKit
 import UIKit
 
-final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendererDelegate {
-    private enum PhysicsCategory {
-        static let player = 1 << 0
-        static let rival = 1 << 1
-        static let arena = 1 << 2
-    }
-
+final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
     private let session: GameSession
     let cameraNode = SCNNode()
 
     private let arenaNode = SCNNode()
-    private let floorCollider = SCNNode()
     private let rimNode = SCNNode()
     private let playerNameplate = SCNNode()
     private let rivalNameplate = SCNNode()
@@ -22,6 +15,9 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
     private var player = SCNNode()
     private var rival = SCNNode()
+    private var playerBody = PlanarArenaBody(position: SIMD2<Float>(0, 3.15))
+    private var rivalBody = PlanarArenaBody(position: SIMD2<Float>(0, -3.15))
+    private var ballsWereTouching = false
     private var joystickVector = CGVector.zero
     private var tiltVector = CGVector.zero
     private var currentArenaRadius: CGFloat = 6.4
@@ -39,12 +35,6 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         self.session = session
         super.init()
         background.contents = UIColor(red: 0.015, green: 0.022, blue: 0.055, alpha: 1)
-        // This is a top-down arena game. Keeping the physics world planar
-        // preserves ball-to-ball impacts while making the visible platform
-        // independent from SceneKit's unreliable floor collision on device.
-        physicsWorld.gravity = .zero
-        physicsWorld.contactDelegate = self
-
         configureLighting()
         configureCamera()
         configureArena()
@@ -67,7 +57,6 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
     func setPaused(_ paused: Bool) {
         isExternallyPaused = paused
-        physicsWorld.speed = paused ? 0 : 1
     }
 
     func activateBoost() {
@@ -78,10 +67,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
             direction = groundDirection(from: playerPosition, to: rivalPosition)
         }
 
-        if let body = player.physicsBody {
-            body.velocity = body.velocity + direction * 4.6
-            body.velocity.y = 0
-        }
+        playerBody.velocity += SIMD2<Float>(direction.x, direction.z) * 4.6
         localBoostCharge = 0
         boostReadyAt = lastUpdateTime + 2.2
         updateSession { $0.boostCharge = 0 }
@@ -101,6 +87,9 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         boostReadyAt = 0
         rivalBoostReadyAt = 0
         roundIsActive = true
+        ballsWereTouching = false
+        playerBody = PlanarArenaBody(position: SIMD2<Float>(0, 3.15))
+        rivalBody = PlanarArenaBody(position: SIMD2<Float>(0, -3.15))
 
         player.removeFromParentNode()
         rival.removeFromParentNode()
@@ -111,19 +100,16 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
         player = makeBall(
             shellColor: UIColor(red: 0.18, green: 0.72, blue: 1, alpha: 1),
-            hamsterColor: UIColor(red: 0.96, green: 0.67, blue: 0.34, alpha: 1),
-            category: PhysicsCategory.player
+            hamsterColor: UIColor(red: 0.96, green: 0.67, blue: 0.34, alpha: 1)
         )
         rival = makeBall(
             shellColor: UIColor(red: 1, green: 0.29, blue: 0.39, alpha: 1),
-            hamsterColor: UIColor(red: 0.68, green: 0.58, blue: 0.52, alpha: 1),
-            category: PhysicsCategory.rival
+            hamsterColor: UIColor(red: 0.68, green: 0.58, blue: 0.52, alpha: 1)
         )
 
         // The near/far pads are occupied in this prototype; the left/right pads
         // remain free, giving the arena real room for a four-player match.
-        player.position = SCNVector3(0, supportedBallHeight, 3.15)
-        rival.position = SCNVector3(0, supportedBallHeight, -3.15)
+        syncNodesToBodies()
         rootNode.addChildNode(player)
         rootNode.addChildNode(rival)
 
@@ -145,38 +131,30 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
         let deltaTime = min(max(currentTime - lastUpdateTime, 0), 1.0 / 20.0)
         lastUpdateTime = currentTime
-        updateNameplates()
-
         guard roundIsActive else { return }
 
         if currentTime < roundStartedAt {
             let countdown = max(Int(ceil(roundStartedAt - currentTime)), 1)
             publishCountdown(countdown)
             freezeBalls()
+            updateNameplates()
             return
         }
         publishCountdown(0)
 
         applyPlayerMovement()
         applyRivalAI(currentTime: currentTime)
-        stabilizeBallHeights()
-        capVelocity(of: player, maximum: 8.4)
-        capVelocity(of: rival, maximum: 7.8)
+        playerBody.velocity = PlanarArenaPhysics.capVelocity(playerBody.velocity, maximum: 8.4)
+        rivalBody.velocity = PlanarArenaPhysics.capVelocity(rivalBody.velocity, maximum: 7.8)
+        PlanarArenaPhysics.advance(&playerBody, deltaTime: Float(deltaTime))
+        PlanarArenaPhysics.advance(&rivalBody, deltaTime: Float(deltaTime))
+        resolveBallCollision()
+        syncNodesToBodies()
+        updateNameplates()
         updateRoundClock(currentTime: currentTime)
         updateArena(currentTime: currentTime)
         updateBoostCharge(currentTime: currentTime)
         evaluateWinner()
-
-        _ = deltaTime
-    }
-
-    func physicsWorld(_ world: SCNPhysicsWorld, didBegin contact: SCNPhysicsContact) {
-        let categories = contact.nodeA.physicsBody!.categoryBitMask | contact.nodeB.physicsBody!.categoryBitMask
-        guard categories == PhysicsCategory.player | PhysicsCategory.rival else { return }
-
-        DispatchQueue.main.async {
-            UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.5)
-        }
     }
 
     private func configureLighting() {
@@ -226,10 +204,8 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
     private func configureArena() {
         arenaNode.position.y = 0
-        floorCollider.position.y = 0.275
         rimNode.position.y = 0.35
         rootNode.addChildNode(arenaNode)
-        rootNode.addChildNode(floorCollider)
         rootNode.addChildNode(rimNode)
         addSpawnPads()
     }
@@ -244,12 +220,6 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         material.emission.contents = UIColor(red: 0.14, green: 0.07, blue: 0.28, alpha: 1)
         platform.materials = [material]
         arenaNode.geometry = platform
-
-        // This is a planar arena. The visible platform is deliberately not a
-        // physics collider; vertical position is locked in stabilizeBallHeights
-        // and going past the glowing rim is resolved by evaluateWinner().
-        floorCollider.geometry = nil
-        floorCollider.physicsBody = nil
 
         let rim = SCNTorus(ringRadius: radius - 0.08, pipeRadius: 0.085)
         rim.ringSegmentCount = 120
@@ -321,7 +291,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         }
     }
 
-    private func makeBall(shellColor: UIColor, hamsterColor: UIColor, category: Int) -> SCNNode {
+    private func makeBall(shellColor: UIColor, hamsterColor: UIColor) -> SCNNode {
         let ball = SCNNode()
 
         let shell = SCNSphere(radius: CGFloat(ballRadius))
@@ -346,21 +316,6 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         ball.addChildNode(equatorNode)
 
         ball.addChildNode(makeHamster(color: hamsterColor))
-
-        let shape = SCNPhysicsShape(geometry: SCNSphere(radius: CGFloat(ballRadius)), options: nil)
-        let body = SCNPhysicsBody(type: .dynamic, shape: shape)
-        body.mass = 0.85
-        body.friction = 0.55
-        body.rollingFriction = 0.22
-        body.restitution = 0.74
-        body.damping = 0.22
-        body.angularDamping = 0.18
-        body.allowsResting = false
-        body.continuousCollisionDetectionThreshold = 0.08
-        body.categoryBitMask = category
-        body.collisionBitMask = PhysicsCategory.player | PhysicsCategory.rival
-        body.contactTestBitMask = PhysicsCategory.player | PhysicsCategory.rival
-        ball.physicsBody = body
 
         return ball
     }
@@ -446,9 +401,9 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     private func applyPlayerMovement() {
         let movement = groundDirection(from: combinedMovement)
         let strength = min(max(combinedMovement.length, 0), 1)
-        steer(
-            player,
-            toward: movement * (5.6 * Float(strength)),
+        playerBody.velocity = PlanarArenaPhysics.steer(
+            velocity: playerBody.velocity,
+            toward: SIMD2<Float>(movement.x, movement.z) * (5.6 * Float(strength)),
             response: 0.24
         )
     }
@@ -468,14 +423,15 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
             direction = (towardPlayer + towardCenter * centerWeight).normalizedXZ
         }
 
-        steer(rival, toward: direction * 4.45, response: 0.16)
+        rivalBody.velocity = PlanarArenaPhysics.steer(
+            velocity: rivalBody.velocity,
+            toward: SIMD2<Float>(direction.x, direction.z) * 4.45,
+            response: 0.16
+        )
 
         if currentTime >= rivalBoostReadyAt,
            distanceXZ(playerPosition, rivalPosition) < 4.6 {
-            if let body = rival.physicsBody {
-                body.velocity = body.velocity + direction * 3.5
-                body.velocity.y = 0
-            }
+            rivalBody.velocity += SIMD2<Float>(direction.x, direction.z) * 3.5
             rivalBoostReadyAt = currentTime + 2.8
             pulseBall(rival, color: UIColor(red: 1, green: 0.3, blue: 0.4, alpha: 1))
         }
@@ -539,7 +495,6 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         guard roundIsActive else { return }
         roundIsActive = false
         let defeatedBall = winner == .player ? rival : player
-        defeatedBall.physicsBody = nil
         defeatedBall.runAction(.moveBy(x: 0, y: -3.2, z: 0, duration: 0.42))
         pulseBall(
             defeatedBall,
@@ -557,40 +512,31 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     }
 
     private func freezeBalls() {
-        for ball in [player, rival] {
-            ball.physicsBody?.velocity = .zero
-            ball.physicsBody?.angularVelocity = SCNVector4Zero
-        }
+        playerBody.velocity = .zero
+        rivalBody.velocity = .zero
+        syncNodesToBodies()
     }
 
-    private func stabilizeBallHeights() {
-        // The game intentionally uses planar physics: only x/z movement and
-        // impacts are simulated. This prevents any ball from tunnelling
-        // through the visual arena while preserving the knock-off-the-edge
-        // gameplay handled in evaluateWinner().
-        for ball in [player, rival] {
-            guard let body = ball.physicsBody else { continue }
-            body.velocity = SCNVector3(body.velocity.x, 0, body.velocity.z)
-            ball.position.y = supportedBallHeight
-        }
-    }
-
-    private func steer(_ node: SCNNode, toward targetVelocity: SCNVector3, response: Float) {
-        guard let body = node.physicsBody else { return }
-        let current = body.velocity
-        body.velocity = SCNVector3(
-            current.x + (targetVelocity.x - current.x) * response,
-            0,
-            current.z + (targetVelocity.z - current.z) * response
+    private func resolveBallCollision() {
+        let separation = rivalBody.position - playerBody.position
+        let touching = hypot(separation.x, separation.y) <= ballRadius * 2 + 0.02
+        let collided = PlanarArenaPhysics.resolveCollision(
+            first: &playerBody,
+            second: &rivalBody,
+            radius: ballRadius,
+            restitution: 0.74
         )
+        if collided, !ballsWereTouching {
+            DispatchQueue.main.async {
+                UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.5)
+            }
+        }
+        ballsWereTouching = touching
     }
 
-    private func capVelocity(of node: SCNNode, maximum: Float) {
-        guard let body = node.physicsBody else { return }
-        let horizontalSpeed = SCNVector3(body.velocity.x, 0, body.velocity.z).lengthXZ
-        guard horizontalSpeed > maximum else { return }
-        let scale = maximum / horizontalSpeed
-        body.velocity = SCNVector3(body.velocity.x * scale, body.velocity.y, body.velocity.z * scale)
+    private func syncNodesToBodies() {
+        player.position = SCNVector3(playerBody.position.x, supportedBallHeight, playerBody.position.y)
+        rival.position = SCNVector3(rivalBody.position.x, supportedBallHeight, rivalBody.position.y)
     }
 
     private func updateNameplates() {
@@ -612,7 +558,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         material.transparency = 0.65
         pulse.materials = [material]
         let node = SCNNode(geometry: pulse)
-        node.position = ball.presentation.position
+        node.position = ball.position
         rootNode.addChildNode(node)
         node.runAction(.sequence([
             .group([
@@ -635,7 +581,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     }
 
     private var playerPosition: SCNVector3 {
-        player.presentation.position
+        SCNVector3(playerBody.position.x, supportedBallHeight, playerBody.position.y)
     }
 
     private var supportedBallHeight: Float {
@@ -643,7 +589,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     }
 
     private var rivalPosition: SCNVector3 {
-        rival.presentation.position
+        SCNVector3(rivalBody.position.x, supportedBallHeight, rivalBody.position.y)
     }
 
     private func groundDirection(from vector: CGVector) -> SCNVector3 {
