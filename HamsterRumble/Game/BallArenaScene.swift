@@ -78,7 +78,10 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
             direction = groundDirection(from: playerPosition, to: rivalPosition)
         }
 
-        player.physicsBody?.applyForce(direction * 3.8, asImpulse: true)
+        if let body = player.physicsBody {
+            body.velocity = body.velocity + direction * 4.6
+            body.velocity.y = 0
+        }
         localBoostCharge = 0
         boostReadyAt = lastUpdateTime + 2.2
         updateSession { $0.boostCharge = 0 }
@@ -242,20 +245,11 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         platform.materials = [material]
         arenaNode.geometry = platform
 
-        // SCNFloor is SceneKit's most reliable static collision surface. The
-        // circular rim remains gameplay-authoritative below, so the floor is
-        // only a safety net beneath the visible arena—not a hidden extension
-        // of playable space.
-        let colliderGeometry = SCNFloor()
-        let colliderMaterial = SCNMaterial()
-        colliderMaterial.diffuse.contents = UIColor.clear
-        colliderMaterial.transparency = 0
-        colliderGeometry.materials = [colliderMaterial]
-        floorCollider.geometry = colliderGeometry
-        floorCollider.physicsBody = SCNPhysicsBody(type: .static, shape: nil)
-        floorCollider.physicsBody?.categoryBitMask = PhysicsCategory.arena
-        floorCollider.physicsBody?.friction = 0.62
-        floorCollider.physicsBody?.restitution = 0.16
+        // This is a planar arena. The visible platform is deliberately not a
+        // physics collider; vertical position is locked in stabilizeBallHeights
+        // and going past the glowing rim is resolved by evaluateWinner().
+        floorCollider.geometry = nil
+        floorCollider.physicsBody = nil
 
         let rim = SCNTorus(ringRadius: radius - 0.08, pipeRadius: 0.085)
         rim.ringSegmentCount = 120
@@ -364,7 +358,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         body.allowsResting = false
         body.continuousCollisionDetectionThreshold = 0.08
         body.categoryBitMask = category
-        body.collisionBitMask = PhysicsCategory.player | PhysicsCategory.rival | PhysicsCategory.arena
+        body.collisionBitMask = PhysicsCategory.player | PhysicsCategory.rival
         body.contactTestBitMask = PhysicsCategory.player | PhysicsCategory.rival
         ball.physicsBody = body
 
@@ -452,7 +446,11 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     private func applyPlayerMovement() {
         let movement = groundDirection(from: combinedMovement)
         let strength = min(max(combinedMovement.length, 0), 1)
-        player.physicsBody?.applyForce(movement * (21 * Float(strength)), asImpulse: false)
+        steer(
+            player,
+            toward: movement * (5.6 * Float(strength)),
+            response: 0.24
+        )
     }
 
     private func applyRivalAI(currentTime: TimeInterval) {
@@ -470,11 +468,14 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
             direction = (towardPlayer + towardCenter * centerWeight).normalizedXZ
         }
 
-        rival.physicsBody?.applyForce(direction * 16.5, asImpulse: false)
+        steer(rival, toward: direction * 4.45, response: 0.16)
 
         if currentTime >= rivalBoostReadyAt,
            distanceXZ(playerPosition, rivalPosition) < 4.6 {
-            rival.physicsBody?.applyForce(direction * 3.05, asImpulse: true)
+            if let body = rival.physicsBody {
+                body.velocity = body.velocity + direction * 3.5
+                body.velocity.y = 0
+            }
             rivalBoostReadyAt = currentTime + 2.8
             pulseBall(rival, color: UIColor(red: 1, green: 0.3, blue: 0.4, alpha: 1))
         }
@@ -572,6 +573,16 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
             body.velocity = SCNVector3(body.velocity.x, 0, body.velocity.z)
             ball.position.y = supportedBallHeight
         }
+    }
+
+    private func steer(_ node: SCNNode, toward targetVelocity: SCNVector3, response: Float) {
+        guard let body = node.physicsBody else { return }
+        let current = body.velocity
+        body.velocity = SCNVector3(
+            current.x + (targetVelocity.x - current.x) * response,
+            0,
+            current.z + (targetVelocity.z - current.z) * response
+        )
     }
 
     private func capVelocity(of node: SCNNode, maximum: Float) {
