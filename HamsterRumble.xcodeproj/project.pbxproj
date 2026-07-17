@@ -1,0 +1,449 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0B61EA904C35D5FB6796C411 /* BallArenaScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDC5B533B1D463008E863CA /* BallArenaScene.swift */; };
+		368053F56DED6F7EAB6E0D8C /* ArenaRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC996A138F435C27FCAE851 /* ArenaRulesTests.swift */; };
+		46A4F9DFB0CF2BAFB3DA0DBB /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F2A66EA45B1AC07F65AE7A /* GameView.swift */; };
+		573B6A0618DF8B13B62DB01B /* ArenaRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAAAA2C9CAABFE0AD6459967 /* ArenaRules.swift */; };
+		E0DC281CB7B165EBE5F892E7 /* HamsterRumbleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 279909AF65BCBF88D4BAD21E /* HamsterRumbleApp.swift */; };
+		EC416019D838431B274C9CB2 /* GameSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1C538F26DF71EB58F183BE /* GameSession.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CC824960E2E8E41FB77AFA0B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC8B818E958742D5AECBC8AB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CB2077A77B8199B7788F3555;
+			remoteInfo = HamsterRumble;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		1DDC5B533B1D463008E863CA /* BallArenaScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallArenaScene.swift; sourceTree = "<group>"; };
+		279909AF65BCBF88D4BAD21E /* HamsterRumbleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HamsterRumbleApp.swift; sourceTree = "<group>"; };
+		3700089175A2750273F8A948 /* HamsterRumble.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HamsterRumble.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5DC996A138F435C27FCAE851 /* ArenaRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaRulesTests.swift; sourceTree = "<group>"; };
+		6D1C538F26DF71EB58F183BE /* GameSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSession.swift; sourceTree = "<group>"; };
+		9E7666716391432474E49149 /* HamsterRumbleTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HamsterRumbleTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D4F2A66EA45B1AC07F65AE7A /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
+		EAAAA2C9CAABFE0AD6459967 /* ArenaRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaRules.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		2B006BED7D1750F22C75517E /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				EAAAA2C9CAABFE0AD6459967 /* ArenaRules.swift */,
+				1DDC5B533B1D463008E863CA /* BallArenaScene.swift */,
+				6D1C538F26DF71EB58F183BE /* GameSession.swift */,
+			);
+			path = Game;
+			sourceTree = "<group>";
+		};
+		50EADBCF86353B014EF1C859 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				D4F2A66EA45B1AC07F65AE7A /* GameView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		BA4F7E8E8DEFA886866DDC52 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3700089175A2750273F8A948 /* HamsterRumble.app */,
+				9E7666716391432474E49149 /* HamsterRumbleTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BEBDFFD201DB8019A91D4640 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				279909AF65BCBF88D4BAD21E /* HamsterRumbleApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CBB1B51C75C979614AEBBA92 /* HamsterRumble */ = {
+			isa = PBXGroup;
+			children = (
+				BEBDFFD201DB8019A91D4640 /* App */,
+				2B006BED7D1750F22C75517E /* Game */,
+				50EADBCF86353B014EF1C859 /* Views */,
+			);
+			path = HamsterRumble;
+			sourceTree = "<group>";
+		};
+		F09C9FC44914C433794A8095 = {
+			isa = PBXGroup;
+			children = (
+				CBB1B51C75C979614AEBBA92 /* HamsterRumble */,
+				F4DF163B7B43636DC62DB5B1 /* HamsterRumbleTests */,
+				BA4F7E8E8DEFA886866DDC52 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F4DF163B7B43636DC62DB5B1 /* HamsterRumbleTests */ = {
+			isa = PBXGroup;
+			children = (
+				5DC996A138F435C27FCAE851 /* ArenaRulesTests.swift */,
+			);
+			path = HamsterRumbleTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		19547898C3EA8D18E3B8A7B6 /* HamsterRumbleTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 56B1F0B72A71A2D056C3EB54 /* Build configuration list for PBXNativeTarget "HamsterRumbleTests" */;
+			buildPhases = (
+				AF0DAFD0259E4A826161D224 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0877081B1EB10CFB6CA08CA8 /* PBXTargetDependency */,
+			);
+			name = HamsterRumbleTests;
+			packageProductDependencies = (
+			);
+			productName = HamsterRumbleTests;
+			productReference = 9E7666716391432474E49149 /* HamsterRumbleTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		CB2077A77B8199B7788F3555 /* HamsterRumble */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CBCC899788509ED025C8160A /* Build configuration list for PBXNativeTarget "HamsterRumble" */;
+			buildPhases = (
+				964AD3ADB7442298E2E1FD1F /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HamsterRumble;
+			packageProductDependencies = (
+			);
+			productName = HamsterRumble;
+			productReference = 3700089175A2750273F8A948 /* HamsterRumble.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DC8B818E958742D5AECBC8AB /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					19547898C3EA8D18E3B8A7B6 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					CB2077A77B8199B7788F3555 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = D298D690A54E75A7ECBA759B /* Build configuration list for PBXProject "HamsterRumble" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F09C9FC44914C433794A8095;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BA4F7E8E8DEFA886866DDC52 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CB2077A77B8199B7788F3555 /* HamsterRumble */,
+				19547898C3EA8D18E3B8A7B6 /* HamsterRumbleTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		964AD3ADB7442298E2E1FD1F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				573B6A0618DF8B13B62DB01B /* ArenaRules.swift in Sources */,
+				0B61EA904C35D5FB6796C411 /* BallArenaScene.swift in Sources */,
+				EC416019D838431B274C9CB2 /* GameSession.swift in Sources */,
+				46A4F9DFB0CF2BAFB3DA0DBB /* GameView.swift in Sources */,
+				E0DC281CB7B165EBE5F892E7 /* HamsterRumbleApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AF0DAFD0259E4A826161D224 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				368053F56DED6F7EAB6E0D8C /* ArenaRulesTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0877081B1EB10CFB6CA08CA8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CB2077A77B8199B7788F3555 /* HamsterRumble */;
+			targetProxy = CC824960E2E8E41FB77AFA0B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		12C4150ACBC7D9790E28359C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		1EA23DF81A1948872A1DD2FB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		97DEA84A1051ECD22F6E6528 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Hamster Rumble";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.HamsterRumble;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BEB1B01BC7596A77BB1C93D0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.HamsterRumbleTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HamsterRumble.app/HamsterRumble";
+			};
+			name = Release;
+		};
+		D560F2DB2E982B6519F9B807 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.HamsterRumbleTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HamsterRumble.app/HamsterRumble";
+			};
+			name = Debug;
+		};
+		E55AC59843A4F61F4BB61C20 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Hamster Rumble";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.HamsterRumble;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		56B1F0B72A71A2D056C3EB54 /* Build configuration list for PBXNativeTarget "HamsterRumbleTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D560F2DB2E982B6519F9B807 /* Debug */,
+				BEB1B01BC7596A77BB1C93D0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CBCC899788509ED025C8160A /* Build configuration list for PBXNativeTarget "HamsterRumble" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				97DEA84A1051ECD22F6E6528 /* Debug */,
+				E55AC59843A4F61F4BB61C20 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D298D690A54E75A7ECBA759B /* Build configuration list for PBXProject "HamsterRumble" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1EA23DF81A1948872A1DD2FB /* Debug */,
+				12C4150ACBC7D9790E28359C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = DC8B818E958742D5AECBC8AB /* Project object */;
+}
