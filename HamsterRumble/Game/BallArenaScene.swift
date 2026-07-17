@@ -218,7 +218,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
     private func configureArena() {
         arenaNode.position.y = 0
-        floorCollider.position.y = 0
+        floorCollider.position.y = 0.275
         rimNode.position.y = 0.35
         rootNode.addChildNode(arenaNode)
         rootNode.addChildNode(floorCollider)
@@ -237,10 +237,11 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         platform.materials = [material]
         arenaNode.geometry = platform
 
-        // Keep collision geometry separate from the visual platform. SceneKit
-        // then creates a solid static body directly from the cylinder node,
-        // preventing dynamic balls from slipping through a rebuilt floor shape.
-        let colliderGeometry = SCNCylinder(radius: radius, height: 0.55)
+        // SCNFloor is SceneKit's most reliable static collision surface. The
+        // circular rim remains gameplay-authoritative below, so the floor is
+        // only a safety net beneath the visible arena—not a hidden extension
+        // of playable space.
+        let colliderGeometry = SCNFloor()
         let colliderMaterial = SCNMaterial()
         colliderMaterial.diffuse.contents = UIColor.clear
         colliderMaterial.transparency = 0
@@ -511,15 +512,19 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     }
 
     private func evaluateWinner() {
-        if playerPosition.y < -2.3, rivalPosition.y < -2.3 {
+        let edgeAllowance = CGFloat(ballRadius) * 0.35
+        let playerOut = CGFloat(distanceXZ(playerPosition, .zero)) > currentArenaRadius + edgeAllowance
+        let rivalOut = CGFloat(distanceXZ(rivalPosition, .zero)) > currentArenaRadius + edgeAllowance
+
+        if playerOut, rivalOut {
             let winner = ArenaRules.winnerAtTimeout(
                 playerDistance: CGFloat(distanceXZ(playerPosition, .zero)),
                 rivalDistance: CGFloat(distanceXZ(rivalPosition, .zero))
             )
             endRound(winner: winner)
-        } else if playerPosition.y < -2.3 {
+        } else if playerOut {
             endRound(winner: .rival)
-        } else if rivalPosition.y < -2.3 {
+        } else if rivalOut {
             endRound(winner: .player)
         }
     }
@@ -528,6 +533,8 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         guard roundIsActive else { return }
         roundIsActive = false
         let defeatedBall = winner == .player ? rival : player
+        defeatedBall.physicsBody = nil
+        defeatedBall.runAction(.moveBy(x: 0, y: -3.2, z: 0, duration: 0.42))
         pulseBall(
             defeatedBall,
             color: winner == .player
