@@ -12,6 +12,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     let cameraNode = SCNNode()
 
     private let arenaNode = SCNNode()
+    private let floorCollider = SCNNode()
     private let rimNode = SCNNode()
     private let playerNameplate = SCNNode()
     private let rivalNameplate = SCNNode()
@@ -217,8 +218,10 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
     private func configureArena() {
         arenaNode.position.y = 0
+        floorCollider.position.y = 0
         rimNode.position.y = 0.35
         rootNode.addChildNode(arenaNode)
+        rootNode.addChildNode(floorCollider)
         rootNode.addChildNode(rimNode)
         addSpawnPads()
     }
@@ -233,13 +236,20 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         material.emission.contents = UIColor(red: 0.14, green: 0.07, blue: 0.28, alpha: 1)
         platform.materials = [material]
         arenaNode.geometry = platform
-        arenaNode.physicsBody = SCNPhysicsBody(
-            type: .static,
-            shape: SCNPhysicsShape(geometry: platform, options: nil)
-        )
-        arenaNode.physicsBody?.categoryBitMask = PhysicsCategory.arena
-        arenaNode.physicsBody?.friction = 0.55
-        arenaNode.physicsBody?.restitution = 0.18
+
+        // Keep collision geometry separate from the visual platform. SceneKit
+        // then creates a solid static body directly from the cylinder node,
+        // preventing dynamic balls from slipping through a rebuilt floor shape.
+        let colliderGeometry = SCNCylinder(radius: radius, height: 0.55)
+        let colliderMaterial = SCNMaterial()
+        colliderMaterial.diffuse.contents = UIColor.clear
+        colliderMaterial.transparency = 0
+        colliderGeometry.materials = [colliderMaterial]
+        floorCollider.geometry = colliderGeometry
+        floorCollider.physicsBody = SCNPhysicsBody(type: .static, shape: nil)
+        floorCollider.physicsBody?.categoryBitMask = PhysicsCategory.arena
+        floorCollider.physicsBody?.friction = 0.62
+        floorCollider.physicsBody?.restitution = 0.16
 
         let rim = SCNTorus(ringRadius: radius - 0.08, pipeRadius: 0.085)
         rim.ringSegmentCount = 120
