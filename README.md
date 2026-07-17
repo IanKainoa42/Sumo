@@ -1,6 +1,6 @@
 # Hamster Rumble
 
-A portrait iOS game prototype built with SwiftUI and SpriteKit. Steer a hamster ball, ram the rival, and knock it off the shrinking arena before time expires.
+A portrait iOS game prototype built with SwiftUI and SceneKit. Steer a 3D hamster sphere, ram the rival, and knock it off the shrinking arena before time expires. The arena includes four spacious spawn pads, ready for a future four-player mode.
 
 ## Controls
 

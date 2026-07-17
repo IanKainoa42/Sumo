@@ -1,4 +1,4 @@
-import SpriteKit
+import SceneKit
 import SwiftUI
 
 struct GameView: View {
@@ -17,7 +17,14 @@ struct GameView: View {
 
     var body: some View {
         ZStack {
-            SpriteView(scene: scene, options: [.ignoresSiblingOrder])
+            SceneView(
+                scene: scene,
+                pointOfView: scene.cameraNode,
+                options: [.rendersContinuously],
+                preferredFramesPerSecond: 60,
+                antialiasingMode: .multisampling4X,
+                delegate: scene
+            )
                 .ignoresSafeArea()
 
             LinearGradient(
@@ -92,7 +99,7 @@ struct GameView: View {
             scene.setTiltMovement(newVector)
         }
         .onChange(of: scenePhase) { _, newPhase in
-            scene.isPaused = newPhase != .active
+            scene.setPaused(newPhase != .active)
             if newPhase == .active {
                 tiltController.start()
             } else {
