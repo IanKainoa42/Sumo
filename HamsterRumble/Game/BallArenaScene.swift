@@ -17,6 +17,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
     private let playerNameplate = SCNNode()
     private let rivalNameplate = SCNNode()
     private let ballRadius: Float = 0.55
+    private let arenaSurfaceHeight: Float = 0.275
     private let baseArenaRadius: CGFloat = 6.4
 
     private var player = SCNNode()
@@ -38,7 +39,10 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         self.session = session
         super.init()
         background.contents = UIColor(red: 0.015, green: 0.022, blue: 0.055, alpha: 1)
-        physicsWorld.gravity = SCNVector3(0, -9.8, 0)
+        // This is a top-down arena game. Keeping the physics world planar
+        // preserves ball-to-ball impacts while making the visible platform
+        // independent from SceneKit's unreliable floor collision on device.
+        physicsWorld.gravity = .zero
         physicsWorld.contactDelegate = self
 
         configureLighting()
@@ -115,8 +119,8 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
         // The near/far pads are occupied in this prototype; the left/right pads
         // remain free, giving the arena real room for a four-player match.
-        player.position = SCNVector3(0, 0.86, 3.15)
-        rival.position = SCNVector3(0, 0.86, -3.15)
+        player.position = SCNVector3(0, supportedBallHeight, 3.15)
+        rival.position = SCNVector3(0, supportedBallHeight, -3.15)
         rootNode.addChildNode(player)
         rootNode.addChildNode(rival)
 
@@ -152,6 +156,7 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
         applyPlayerMovement()
         applyRivalAI(currentTime: currentTime)
+        stabilizeBallHeights()
         capVelocity(of: player, maximum: 8.4)
         capVelocity(of: rival, maximum: 7.8)
         updateRoundClock(currentTime: currentTime)
@@ -557,6 +562,18 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
         }
     }
 
+    private func stabilizeBallHeights() {
+        // The game intentionally uses planar physics: only x/z movement and
+        // impacts are simulated. This prevents any ball from tunnelling
+        // through the visual arena while preserving the knock-off-the-edge
+        // gameplay handled in evaluateWinner().
+        for ball in [player, rival] {
+            guard let body = ball.physicsBody else { continue }
+            body.velocity = SCNVector3(body.velocity.x, 0, body.velocity.z)
+            ball.position.y = supportedBallHeight
+        }
+    }
+
     private func capVelocity(of node: SCNNode, maximum: Float) {
         guard let body = node.physicsBody else { return }
         let horizontalSpeed = SCNVector3(body.velocity.x, 0, body.velocity.z).lengthXZ
@@ -608,6 +625,10 @@ final class BallArenaScene: SCNScene, SCNPhysicsContactDelegate, SCNSceneRendere
 
     private var playerPosition: SCNVector3 {
         player.presentation.position
+    }
+
+    private var supportedBallHeight: Float {
+        arenaSurfaceHeight + ballRadius
     }
 
     private var rivalPosition: SCNVector3 {
