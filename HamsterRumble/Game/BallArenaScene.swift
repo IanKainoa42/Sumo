@@ -1,4 +1,5 @@
 import SceneKit
+import simd
 import UIKit
 
 final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
@@ -6,12 +7,14 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
     let cameraNode = SCNNode()
 
     private let arenaNode = SCNNode()
+    private let terrainNode = SCNNode()
     private let rimNode = SCNNode()
     private let playerNameplate = SCNNode()
     private let rivalNameplate = SCNNode()
     private let ballRadius: Float = 0.55
     private let arenaSurfaceHeight: Float = 0.275
     private let baseArenaRadius: CGFloat = 6.4
+    private let gravity: Float = 8.8
 
     private var player = SCNNode()
     private var rival = SCNNode()
@@ -67,7 +70,7 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
             direction = groundDirection(from: playerPosition, to: rivalPosition)
         }
 
-        playerBody.velocity += SIMD2<Float>(direction.x, direction.z) * 4.6
+        playerBody.velocity += SIMD2<Float>(direction.x, direction.z) * 3.9
         localBoostCharge = 0
         boostReadyAt = lastUpdateTime + 2.2
         updateSession { $0.boostCharge = 0 }
@@ -88,8 +91,8 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         rivalBoostReadyAt = 0
         roundIsActive = true
         ballsWereTouching = false
-        playerBody = PlanarArenaBody(position: SIMD2<Float>(0, 3.15))
-        rivalBody = PlanarArenaBody(position: SIMD2<Float>(0, -3.15))
+        playerBody = makeBody(at: SIMD2<Float>(0, 3.15))
+        rivalBody = makeBody(at: SIMD2<Float>(0, -3.15))
 
         player.removeFromParentNode()
         rival.removeFromParentNode()
@@ -144,12 +147,15 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
 
         applyPlayerMovement()
         applyRivalAI(currentTime: currentTime)
-        playerBody.velocity = PlanarArenaPhysics.capVelocity(playerBody.velocity, maximum: 8.4)
-        rivalBody.velocity = PlanarArenaPhysics.capVelocity(rivalBody.velocity, maximum: 7.8)
-        PlanarArenaPhysics.advance(&playerBody, deltaTime: Float(deltaTime))
-        PlanarArenaPhysics.advance(&rivalBody, deltaTime: Float(deltaTime))
+        playerBody.velocity = PlanarArenaPhysics.capVelocity(playerBody.velocity, maximum: 7.2)
+        rivalBody.velocity = PlanarArenaPhysics.capVelocity(rivalBody.velocity, maximum: 6.8)
+        advanceBody(&playerBody, deltaTime: Float(deltaTime))
+        advanceBody(&rivalBody, deltaTime: Float(deltaTime))
         resolveBallCollision()
+        resolveGroundContact(&playerBody)
+        resolveGroundContact(&rivalBody)
         syncNodesToBodies()
+        updateRollingVisuals(deltaTime: Float(deltaTime))
         updateNameplates()
         updateRoundClock(currentTime: currentTime)
         updateArena(currentTime: currentTime)
@@ -207,6 +213,7 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         rimNode.position.y = 0.35
         rootNode.addChildNode(arenaNode)
         rootNode.addChildNode(rimNode)
+        arenaNode.addChildNode(terrainNode)
         addSpawnPads()
     }
 
@@ -220,6 +227,7 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         material.emission.contents = UIColor(red: 0.14, green: 0.07, blue: 0.28, alpha: 1)
         platform.materials = [material]
         arenaNode.geometry = platform
+        terrainNode.geometry = makeTerrainGeometry(radius: Float(radius))
 
         let rim = SCNTorus(ringRadius: radius - 0.08, pipeRadius: 0.085)
         rim.ringSegmentCount = 120
@@ -231,6 +239,85 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         rimMaterial.roughness.contents = 0.2
         rim.materials = [rimMaterial]
         rimNode.geometry = rim
+    }
+
+    private func makeTerrainGeometry(radius: Float) -> SCNGeometry {
+        let rings = 28
+        let segments = 96
+        var vertices = [SCNVector3]()
+        var normals = [SCNVector3]()
+        var textureCoordinates = [CGPoint]()
+        var indices = [Int32]()
+
+        func appendVertex(at position: SIMD2<Float>) {
+            let height = ArenaTerrain.height(at: position)
+            let gradient = ArenaTerrain.gradient(at: position)
+            let normalLength = sqrt(gradient.x * gradient.x + 1 + gradient.y * gradient.y)
+            vertices.append(
+                SCNVector3(position.x, arenaSurfaceHeight + height + 0.008, position.y)
+            )
+            normals.append(
+                SCNVector3(-gradient.x / normalLength, 1 / normalLength, -gradient.y / normalLength)
+            )
+            textureCoordinates.append(
+                CGPoint(
+                    x: CGFloat(position.x / (radius * 2) + 0.5),
+                    y: CGFloat(position.y / (radius * 2) + 0.5)
+                )
+            )
+        }
+
+        appendVertex(at: .zero)
+        for ring in 1...rings {
+            let ringRadius = radius * Float(ring) / Float(rings)
+            for segment in 0..<segments {
+                let angle = Float(segment) / Float(segments) * .pi * 2
+                appendVertex(
+                    at: SIMD2<Float>(cos(angle) * ringRadius, sin(angle) * ringRadius)
+                )
+            }
+        }
+
+        for segment in 0..<segments {
+            let current = Int32(1 + segment)
+            let next = Int32(1 + (segment + 1) % segments)
+            indices.append(contentsOf: [0, next, current])
+        }
+
+        if rings > 1 {
+            for ring in 1..<rings {
+                let innerStart = 1 + (ring - 1) * segments
+                let outerStart = 1 + ring * segments
+                for segment in 0..<segments {
+                    let nextSegment = (segment + 1) % segments
+                    let inner = Int32(innerStart + segment)
+                    let innerNext = Int32(innerStart + nextSegment)
+                    let outer = Int32(outerStart + segment)
+                    let outerNext = Int32(outerStart + nextSegment)
+                    indices.append(contentsOf: [inner, outerNext, outer])
+                    indices.append(contentsOf: [inner, innerNext, outerNext])
+                }
+            }
+        }
+
+        let geometry = SCNGeometry(
+            sources: [
+                SCNGeometrySource(vertices: vertices),
+                SCNGeometrySource(normals: normals),
+                SCNGeometrySource(textureCoordinates: textureCoordinates)
+            ],
+            elements: [
+                SCNGeometryElement(indices: indices, primitiveType: .triangles)
+            ]
+        )
+        let material = SCNMaterial()
+        material.diffuse.contents = UIColor(red: 0.20, green: 0.12, blue: 0.40, alpha: 1)
+        material.emission.contents = UIColor(red: 0.10, green: 0.035, blue: 0.21, alpha: 1)
+        material.metalness.contents = 0.35
+        material.roughness.contents = 0.32
+        material.isDoubleSided = true
+        geometry.materials = [material]
+        return geometry
     }
 
     private func addSpawnPads() {
@@ -293,27 +380,39 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
 
     private func makeBall(shellColor: UIColor, hamsterColor: UIColor) -> SCNNode {
         let ball = SCNNode()
+        let shellAssembly = SCNNode()
+        shellAssembly.name = "rollingShell"
+        ball.addChildNode(shellAssembly)
 
         let shell = SCNSphere(radius: CGFloat(ballRadius))
         shell.segmentCount = 64
         let shellMaterial = SCNMaterial()
-        shellMaterial.diffuse.contents = shellColor.withAlphaComponent(0.33)
-        shellMaterial.emission.contents = shellColor.withAlphaComponent(0.36)
+        shellMaterial.diffuse.contents = shellColor.withAlphaComponent(0.52)
+        shellMaterial.emission.contents = shellColor.withAlphaComponent(0.24)
         shellMaterial.specular.contents = UIColor.white
-        shellMaterial.metalness.contents = 0.5
-        shellMaterial.roughness.contents = 0.12
-        shellMaterial.transparency = 0.86
+        shellMaterial.metalness.contents = 0.68
+        shellMaterial.roughness.contents = 0.18
+        shellMaterial.transparency = 0.78
         shell.materials = [shellMaterial]
-        ball.addChildNode(SCNNode(geometry: shell))
+        shellAssembly.addChildNode(SCNNode(geometry: shell))
 
-        let equator = SCNTorus(ringRadius: CGFloat(ballRadius * 0.82), pipeRadius: 0.035)
-        let equatorMaterial = SCNMaterial()
-        equatorMaterial.diffuse.contents = shellColor
-        equatorMaterial.emission.contents = shellColor.withAlphaComponent(0.65)
-        equator.materials = [equatorMaterial]
-        let equatorNode = SCNNode(geometry: equator)
-        equatorNode.eulerAngles.x = .pi / 2
-        ball.addChildNode(equatorNode)
+        for rotation in [
+            SCNVector3(Float.pi / 2, 0, 0),
+            SCNVector3(0, 0, Float.pi / 2),
+            SCNVector3(Float.pi / 2, Float.pi / 2, 0)
+        ] {
+            let band = SCNTorus(ringRadius: CGFloat(ballRadius * 0.84), pipeRadius: 0.026)
+            band.ringSegmentCount = 64
+            let bandMaterial = SCNMaterial()
+            bandMaterial.diffuse.contents = shellColor
+            bandMaterial.emission.contents = shellColor.withAlphaComponent(0.72)
+            bandMaterial.metalness.contents = 0.8
+            bandMaterial.roughness.contents = 0.16
+            band.materials = [bandMaterial]
+            let bandNode = SCNNode(geometry: band)
+            bandNode.eulerAngles = rotation
+            shellAssembly.addChildNode(bandNode)
+        }
 
         ball.addChildNode(makeHamster(color: hamsterColor))
 
@@ -401,10 +500,16 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
     private func applyPlayerMovement() {
         let movement = groundDirection(from: combinedMovement)
         let strength = min(max(combinedMovement.length, 0), 1)
+        let response: Float
+        if !playerBody.isGrounded {
+            response = 0.018
+        } else {
+            response = strength > 0.03 ? 0.078 : 0.026
+        }
         playerBody.velocity = PlanarArenaPhysics.steer(
             velocity: playerBody.velocity,
-            toward: SIMD2<Float>(movement.x, movement.z) * (5.6 * Float(strength)),
-            response: 0.24
+            toward: SIMD2<Float>(movement.x, movement.z) * (5.35 * Float(strength)),
+            response: response
         )
     }
 
@@ -425,13 +530,13 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
 
         rivalBody.velocity = PlanarArenaPhysics.steer(
             velocity: rivalBody.velocity,
-            toward: SIMD2<Float>(direction.x, direction.z) * 4.45,
-            response: 0.16
+            toward: SIMD2<Float>(direction.x, direction.z) * 4.55,
+            response: rivalBody.isGrounded ? 0.056 : 0.014
         )
 
         if currentTime >= rivalBoostReadyAt,
            distanceXZ(playerPosition, rivalPosition) < 4.6 {
-            rivalBody.velocity += SIMD2<Float>(direction.x, direction.z) * 3.5
+            rivalBody.velocity += SIMD2<Float>(direction.x, direction.z) * 3.3
             rivalBoostReadyAt = currentTime + 2.8
             pulseBall(rival, color: UIColor(red: 1, green: 0.3, blue: 0.4, alpha: 1))
         }
@@ -513,30 +618,84 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
 
     private func freezeBalls() {
         playerBody.velocity = .zero
+        playerBody.verticalVelocity = 0
         rivalBody.velocity = .zero
+        rivalBody.verticalVelocity = 0
         syncNodesToBodies()
     }
 
+    private func advanceBody(_ body: inout PlanarArenaBody, deltaTime: Float) {
+        PlanarArenaPhysics.advanceOverTerrain(
+            &body,
+            deltaTime: deltaTime,
+            baseSurfaceHeight: arenaSurfaceHeight,
+            radius: ballRadius,
+            gravity: gravity
+        )
+    }
+
+    private func resolveGroundContact(_ body: inout PlanarArenaBody) {
+        PlanarArenaPhysics.resolveGroundContact(
+            &body,
+            baseSurfaceHeight: arenaSurfaceHeight,
+            radius: ballRadius
+        )
+    }
+
     private func resolveBallCollision() {
-        let separation = rivalBody.position - playerBody.position
-        let touching = hypot(separation.x, separation.y) <= ballRadius * 2 + 0.02
-        let collided = PlanarArenaPhysics.resolveCollision(
+        let horizontalSeparation = rivalBody.position - playerBody.position
+        let verticalSeparation = rivalBody.height - playerBody.height
+        let separation = sqrt(
+            horizontalSeparation.x * horizontalSeparation.x
+                + horizontalSeparation.y * horizontalSeparation.y
+                + verticalSeparation * verticalSeparation
+        )
+        let touching = separation <= ballRadius * 2 + 0.02
+        let collided = PlanarArenaPhysics.resolveSphereCollision(
             first: &playerBody,
             second: &rivalBody,
             radius: ballRadius,
-            restitution: 0.74
+            restitution: 0.94
         )
         if collided, !ballsWereTouching {
             DispatchQueue.main.async {
-                UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.5)
+                UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: 0.78)
             }
         }
         ballsWereTouching = touching
     }
 
     private func syncNodesToBodies() {
-        player.position = SCNVector3(playerBody.position.x, supportedBallHeight, playerBody.position.y)
-        rival.position = SCNVector3(rivalBody.position.x, supportedBallHeight, rivalBody.position.y)
+        player.position = SCNVector3(playerBody.position.x, playerBody.height, playerBody.position.y)
+        rival.position = SCNVector3(rivalBody.position.x, rivalBody.height, rivalBody.position.y)
+    }
+
+    private func updateRollingVisuals(deltaTime: Float) {
+        rollShell(of: player, velocity: playerBody.velocity, deltaTime: deltaTime)
+        rollShell(of: rival, velocity: rivalBody.velocity, deltaTime: deltaTime)
+    }
+
+    private func rollShell(of ball: SCNNode, velocity: SIMD2<Float>, deltaTime: Float) {
+        let speed = hypot(velocity.x, velocity.y)
+        guard speed > 0.02,
+              let shell = ball.childNode(withName: "rollingShell", recursively: false) else {
+            return
+        }
+        let axis = simd_normalize(SIMD3<Float>(velocity.y, 0, -velocity.x))
+        let rotation = simd_quatf(angle: speed * deltaTime / ballRadius, axis: axis)
+        shell.simdOrientation = rotation * shell.simdOrientation
+    }
+
+    private func makeBody(at position: SIMD2<Float>) -> PlanarArenaBody {
+        PlanarArenaBody(
+            position: position,
+            height: groundCenterHeight(at: position),
+            isGrounded: true
+        )
+    }
+
+    private func groundCenterHeight(at position: SIMD2<Float>) -> Float {
+        arenaSurfaceHeight + ArenaTerrain.height(at: position) + ballRadius
     }
 
     private func updateNameplates() {
@@ -581,15 +740,11 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
     }
 
     private var playerPosition: SCNVector3 {
-        SCNVector3(playerBody.position.x, supportedBallHeight, playerBody.position.y)
-    }
-
-    private var supportedBallHeight: Float {
-        arenaSurfaceHeight + ballRadius
+        SCNVector3(playerBody.position.x, playerBody.height, playerBody.position.y)
     }
 
     private var rivalPosition: SCNVector3 {
-        SCNVector3(rivalBody.position.x, supportedBallHeight, rivalBody.position.y)
+        SCNVector3(rivalBody.position.x, rivalBody.height, rivalBody.position.y)
     }
 
     private func groundDirection(from vector: CGVector) -> SCNVector3 {

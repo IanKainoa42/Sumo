@@ -3,6 +3,9 @@ import Foundation
 struct PlanarArenaBody {
     var position: SIMD2<Float>
     var velocity: SIMD2<Float> = .zero
+    var height: Float = 0
+    var verticalVelocity: Float = 0
+    var isGrounded = true
 }
 
 enum PlanarArenaPhysics {
@@ -22,6 +25,66 @@ enum PlanarArenaPhysics {
         let speed = hypot(velocity.x, velocity.y)
         guard speed > maximum else { return velocity }
         return velocity * (maximum / speed)
+    }
+
+    static func advanceOverTerrain(
+        _ body: inout PlanarArenaBody,
+        deltaTime: Float,
+        baseSurfaceHeight: Float,
+        radius: Float,
+        gravity: Float
+    ) {
+        guard deltaTime > 0 else { return }
+        let previousPosition = body.position
+        let previousGround = baseSurfaceHeight + ArenaTerrain.height(at: previousPosition) + radius
+        advance(&body, deltaTime: deltaTime)
+        let nextGround = baseSurfaceHeight + ArenaTerrain.height(at: body.position) + radius
+        let climb = nextGround - previousGround
+
+        if body.isGrounded {
+            if climb > 0.16 {
+                body.position = previousPosition
+                body.height = previousGround
+                body.verticalVelocity = 0
+                reflect(&body, against: ArenaTerrain.gradient(at: body.position))
+                return
+            }
+
+            if nextGround < previousGround - 0.11 {
+                body.isGrounded = false
+                body.height = max(body.height, previousGround)
+            } else {
+                body.height = nextGround
+                body.verticalVelocity = climb / deltaTime * 0.82
+            }
+        }
+
+        if !body.isGrounded {
+            body.verticalVelocity -= gravity * deltaTime
+            body.height += body.verticalVelocity * deltaTime
+            resolveGroundContact(
+                &body,
+                baseSurfaceHeight: baseSurfaceHeight,
+                radius: radius
+            )
+        }
+    }
+
+    static func resolveGroundContact(
+        _ body: inout PlanarArenaBody,
+        baseSurfaceHeight: Float,
+        radius: Float
+    ) {
+        let ground = baseSurfaceHeight + ArenaTerrain.height(at: body.position) + radius
+        guard body.height < ground else { return }
+        body.height = ground
+        if body.verticalVelocity < -1.35 {
+            body.verticalVelocity = -body.verticalVelocity * 0.38
+            body.isGrounded = false
+        } else {
+            body.verticalVelocity = 0
+            body.isGrounded = true
+        }
     }
 
     @discardableResult
@@ -50,5 +113,123 @@ enum PlanarArenaPhysics {
         }
 
         return true
+    }
+
+    @discardableResult
+    static func resolveSphereCollision(
+        first: inout PlanarArenaBody,
+        second: inout PlanarArenaBody,
+        radius: Float,
+        restitution: Float
+    ) -> Bool {
+        let delta = SIMD3<Float>(
+            second.position.x - first.position.x,
+            second.height - first.height,
+            second.position.y - first.position.y
+        )
+        let distance = sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z)
+        let diameter = radius * 2
+        guard distance < diameter else { return false }
+
+        let normal = distance > 0.0001
+            ? delta / distance
+            : SIMD3<Float>(1, 0, 0)
+        let correction = normal * ((diameter - distance) / 2)
+        first.position -= SIMD2<Float>(correction.x, correction.z)
+        first.height -= correction.y
+        second.position += SIMD2<Float>(correction.x, correction.z)
+        second.height += correction.y
+
+        let firstVelocity = SIMD3<Float>(
+            first.velocity.x,
+            first.verticalVelocity,
+            first.velocity.y
+        )
+        let secondVelocity = SIMD3<Float>(
+            second.velocity.x,
+            second.verticalVelocity,
+            second.velocity.y
+        )
+        let relativeVelocity = secondVelocity - firstVelocity
+        let closingSpeed = relativeVelocity.x * normal.x
+            + relativeVelocity.y * normal.y
+            + relativeVelocity.z * normal.z
+
+        if closingSpeed < 0 {
+            let impulse = -(1 + restitution) * closingSpeed / 2
+            let firstResult = firstVelocity - normal * impulse
+            let secondResult = secondVelocity + normal * impulse
+            first.velocity = SIMD2<Float>(firstResult.x, firstResult.z)
+            first.verticalVelocity = firstResult.y
+            second.velocity = SIMD2<Float>(secondResult.x, secondResult.z)
+            second.verticalVelocity = secondResult.y
+            if abs(normal.y) > 0.25 {
+                first.isGrounded = false
+                second.isGrounded = false
+            }
+        }
+
+        return true
+    }
+
+    private static func reflect(
+        _ body: inout PlanarArenaBody,
+        against gradient: SIMD2<Float>
+    ) {
+        let length = hypot(gradient.x, gradient.y)
+        guard length > 0.001 else {
+            body.velocity *= -0.82
+            return
+        }
+        let normal = gradient / length
+        let towardSurface = body.velocity.x * normal.x + body.velocity.y * normal.y
+        body.velocity = (body.velocity - normal * (2 * towardSurface)) * 0.88
+    }
+}
+
+enum ArenaTerrain {
+    static func height(at position: SIMD2<Float>) -> Float {
+        max(
+            smoothLump(at: position),
+            kickerRamp(at: position),
+            rampPlatform(at: position)
+        )
+    }
+
+    static func gradient(at position: SIMD2<Float>) -> SIMD2<Float> {
+        let sample: Float = 0.04
+        let dx = height(at: position + SIMD2<Float>(sample, 0))
+            - height(at: position - SIMD2<Float>(sample, 0))
+        let dz = height(at: position + SIMD2<Float>(0, sample))
+            - height(at: position - SIMD2<Float>(0, sample))
+        return SIMD2<Float>(dx, dz) / (sample * 2)
+    }
+
+    private static func smoothLump(at position: SIMD2<Float>) -> Float {
+        let center = SIMD2<Float>(-2.15, 0.25)
+        let offset = position - center
+        let distance = hypot(offset.x, offset.y)
+        let profile = 1 - smoothstep(0.15, 1.45, distance)
+        return 0.72 * profile * profile
+    }
+
+    private static func kickerRamp(at position: SIMD2<Float>) -> Float {
+        let sideProfile = 1 - smoothstep(0.62, 1.02, abs(position.y - 0.35))
+        let rise = smoothstep(0.25, 1.95, position.x)
+        let drop = 1 - smoothstep(1.95, 2.10, position.x)
+        return 0.82 * rise * drop * sideProfile
+    }
+
+    private static func rampPlatform(at position: SIMD2<Float>) -> Float {
+        let sideProfile = 1 - smoothstep(0.82, 1.18, abs(position.x + 0.05))
+        let rise = smoothstep(-3.0, -1.85, position.y)
+        let farEdge = 1 - smoothstep(-0.92, -0.72, position.y)
+        return 0.58 * rise * farEdge * sideProfile
+    }
+
+    private static func smoothstep(_ edge0: Float, _ edge1: Float, _ value: Float) -> Float {
+        guard edge0 != edge1 else { return value < edge0 ? 0 : 1 }
+        let t = min(max((value - edge0) / (edge1 - edge0), 0), 1)
+        return t * t * (3 - 2 * t)
     }
 }

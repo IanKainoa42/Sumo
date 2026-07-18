@@ -103,15 +103,83 @@ final class ArenaRulesTests: XCTestCase {
         )
 
         XCTAssertTrue(
-            PlanarArenaPhysics.resolveCollision(
+            PlanarArenaPhysics.resolveSphereCollision(
                 first: &first,
                 second: &second,
                 radius: 0.55,
-                restitution: 0.74
+                restitution: 0.94
             )
         )
         XCTAssertEqual(second.position.x - first.position.x, 1.1, accuracy: 0.001)
         XCTAssertLessThan(first.velocity.x, 0)
         XCTAssertGreaterThan(second.velocity.x, 0)
+        XCTAssertEqual(abs(first.velocity.x), 1.88, accuracy: 0.02)
+        XCTAssertEqual(abs(second.velocity.x), 1.88, accuracy: 0.02)
+    }
+
+    func testKickerRampLaunchesSphereIntoAir() {
+        let surfaceHeight: Float = 0.275
+        let radius: Float = 0.55
+        let start = SIMD2<Float>(0.25, 0.35)
+        var body = PlanarArenaBody(
+            position: start,
+            velocity: SIMD2<Float>(5, 0),
+            height: surfaceHeight + ArenaTerrain.height(at: start) + radius,
+            isGrounded: true
+        )
+        var becameAirborne = false
+        var maximumHeight = body.height
+
+        for _ in 0..<36 {
+            PlanarArenaPhysics.advanceOverTerrain(
+                &body,
+                deltaTime: 1 / 60,
+                baseSurfaceHeight: surfaceHeight,
+                radius: radius,
+                gravity: 8.8
+            )
+            becameAirborne = becameAirborne || !body.isGrounded
+            maximumHeight = max(maximumHeight, body.height)
+        }
+
+        XCTAssertTrue(becameAirborne)
+        XCTAssertGreaterThan(maximumHeight, 1.5)
+        XCTAssertGreaterThan(body.position.x, 2.5)
+    }
+
+    func testVerticalSphereImpactBouncesUpperBallAway() {
+        var lower = PlanarArenaBody(
+            position: .zero,
+            height: 0.825,
+            verticalVelocity: 2,
+            isGrounded: false
+        )
+        var upper = PlanarArenaBody(
+            position: .zero,
+            height: 1.75,
+            verticalVelocity: -0.5,
+            isGrounded: false
+        )
+
+        XCTAssertTrue(
+            PlanarArenaPhysics.resolveSphereCollision(
+                first: &lower,
+                second: &upper,
+                radius: 0.55,
+                restitution: 0.94
+            )
+        )
+        XCTAssertLessThan(lower.verticalVelocity, 0)
+        XCTAssertGreaterThan(upper.verticalVelocity, 1.8)
+    }
+
+    func testSmoothLumpHasRoundedHeightProfile() {
+        let center = ArenaTerrain.height(at: SIMD2<Float>(-2.15, 0.25))
+        let shoulder = ArenaTerrain.height(at: SIMD2<Float>(-1.4, 0.25))
+        let outside = ArenaTerrain.height(at: SIMD2<Float>(-0.4, 0.25))
+
+        XCTAssertGreaterThan(center, shoulder)
+        XCTAssertGreaterThan(shoulder, outside)
+        XCTAssertGreaterThan(center, 0.68)
     }
 }
