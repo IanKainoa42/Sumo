@@ -187,6 +187,9 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         keyLight.type = .omni
         keyLight.color = UIColor.white
         keyLight.intensity = 1_250
+        keyLight.castsShadow = true
+        keyLight.shadowRadius = 7
+        keyLight.shadowColor = UIColor.black.withAlphaComponent(0.55)
         keyLight.attenuationStartDistance = 7
         keyLight.attenuationEndDistance = 22
         key.light = keyLight
@@ -207,11 +210,13 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
 
     private func configureCamera() {
         let camera = SCNCamera()
-        camera.fieldOfView = 48
+        camera.usesOrthographicProjection = true
+        camera.orthographicScale = 15.2
+        camera.fieldOfView = 38
         camera.wantsHDR = true
         camera.wantsExposureAdaptation = true
         cameraNode.camera = camera
-        cameraNode.position = SCNVector3(0, 12.8, 11.8)
+        cameraNode.position = SCNVector3(0, 19.5, 3.8)
         let lookAt = SCNLookAtConstraint(target: rootNode)
         lookAt.isGimbalLockEnabled = true
         cameraNode.constraints = [lookAt]
@@ -354,7 +359,12 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
             pad.materials = [material]
 
             let node = SCNNode(geometry: pad)
-            node.position = position
+            let planarPosition = SIMD2<Float>(position.x, position.z)
+            node.position = SCNVector3(
+                position.x,
+                arenaSurfaceHeight + ArenaTerrain.height(at: planarPosition) + 0.025,
+                position.z
+            )
             arenaNode.addChildNode(node)
         }
 
@@ -364,7 +374,7 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         material.emission.contents = UIColor(red: 0.9, green: 0.62, blue: 0.08, alpha: 1)
         center.materials = [material]
         let centerNode = SCNNode(geometry: center)
-        centerNode.position.y = 0.33
+        centerNode.position.y = arenaSurfaceHeight + ArenaTerrain.height(at: .zero) + 0.035
         arenaNode.addChildNode(centerNode)
     }
 

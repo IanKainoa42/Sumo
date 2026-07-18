@@ -208,9 +208,9 @@ enum PlanarArenaPhysics {
 enum ArenaTerrain {
     static func height(at position: SIMD2<Float>) -> Float {
         max(
-            smoothLump(at: position),
-            kickerRamp(at: position),
-            rampPlatform(at: position)
+            centralDeck(at: position),
+            outerTerrace(at: position),
+            cardinalBridge(at: position)
         )
     }
 
@@ -223,26 +223,28 @@ enum ArenaTerrain {
         return SIMD2<Float>(dx, dz) / (sample * 2)
     }
 
-    private static func smoothLump(at position: SIMD2<Float>) -> Float {
-        let center = SIMD2<Float>(-2.15, 0.25)
-        let offset = position - center
-        let distance = hypot(offset.x, offset.y)
-        let profile = 1 - smoothstep(0.15, 1.45, distance)
-        return 0.72 * profile * profile
+    private static func centralDeck(at position: SIMD2<Float>) -> Float {
+        let x4 = pow(abs(position.x), 4)
+        let z4 = pow(abs(position.y), 4)
+        let roundedSquareDistance = pow(x4 + z4, 0.25)
+        return 0.62 * (1 - smoothstep(1.08, 1.62, roundedSquareDistance))
     }
 
-    private static func kickerRamp(at position: SIMD2<Float>) -> Float {
-        let sideProfile = 1 - smoothstep(0.62, 1.02, abs(position.y - 0.35))
-        let rise = smoothstep(0.25, 1.95, position.x)
-        let drop = 1 - smoothstep(1.95, 2.10, position.x)
-        return 0.82 * rise * drop * sideProfile
+    private static func outerTerrace(at position: SIMD2<Float>) -> Float {
+        let radius = hypot(position.x, position.y)
+        let rise = smoothstep(2.12, 2.42, radius)
+        let outerEdge = 1 - smoothstep(3.58, 3.92, radius)
+        return 0.24 * rise * outerEdge
     }
 
-    private static func rampPlatform(at position: SIMD2<Float>) -> Float {
-        let sideProfile = 1 - smoothstep(0.82, 1.18, abs(position.x + 0.05))
-        let rise = smoothstep(-3.0, -1.85, position.y)
-        let farEdge = 1 - smoothstep(-0.92, -0.72, position.y)
-        return 0.58 * rise * farEdge * sideProfile
+    private static func cardinalBridge(at position: SIMD2<Float>) -> Float {
+        let alongAxis = max(abs(position.x), abs(position.y))
+        let acrossAxis = min(abs(position.x), abs(position.y))
+        let laneProfile = 1 - smoothstep(0.44, 0.84, acrossAxis)
+        let descent = smoothstep(1.05, 2.58, alongAxis)
+        let bridgeHeight = 0.62 + (0.24 - 0.62) * descent
+        let outerFade = 1 - smoothstep(3.55, 3.92, alongAxis)
+        return bridgeHeight * laneProfile * outerFade
     }
 
     private static func smoothstep(_ edge0: Float, _ edge1: Float, _ value: Float) -> Float {

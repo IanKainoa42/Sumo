@@ -117,34 +117,31 @@ final class ArenaRulesTests: XCTestCase {
         XCTAssertEqual(abs(second.velocity.x), 2.36, accuracy: 0.02)
     }
 
-    func testKickerRampLaunchesSphereIntoAir() {
-        let surfaceHeight: Float = 0.275
-        let radius: Float = 0.55
-        let start = SIMD2<Float>(0.25, 0.35)
-        var body = PlanarArenaBody(
-            position: start,
-            velocity: SIMD2<Float>(5, 0),
-            height: surfaceHeight + ArenaTerrain.height(at: start) + radius,
-            isGrounded: true
-        )
-        var becameAirborne = false
-        var maximumHeight = body.height
+    func testTieredArenaIsSymmetricAcrossEveryAxis() {
+        let samples = [
+            SIMD2<Float>(0.8, 1.9),
+            SIMD2<Float>(2.7, 0.3),
+            SIMD2<Float>(-1.4, 2.25)
+        ]
 
-        for _ in 0..<36 {
-            PlanarArenaPhysics.advanceOverTerrain(
-                &body,
-                deltaTime: 1 / 60,
-                baseSurfaceHeight: surfaceHeight,
-                radius: radius,
-                gravity: 8.8
+        for point in samples {
+            let height = ArenaTerrain.height(at: point)
+            XCTAssertEqual(
+                height,
+                ArenaTerrain.height(at: SIMD2<Float>(-point.x, point.y)),
+                accuracy: 0.001
             )
-            becameAirborne = becameAirborne || !body.isGrounded
-            maximumHeight = max(maximumHeight, body.height)
+            XCTAssertEqual(
+                height,
+                ArenaTerrain.height(at: SIMD2<Float>(point.x, -point.y)),
+                accuracy: 0.001
+            )
+            XCTAssertEqual(
+                height,
+                ArenaTerrain.height(at: SIMD2<Float>(point.y, point.x)),
+                accuracy: 0.001
+            )
         }
-
-        XCTAssertTrue(becameAirborne)
-        XCTAssertGreaterThan(maximumHeight, 1.5)
-        XCTAssertGreaterThan(body.position.x, 2.5)
     }
 
     func testVerticalSphereImpactBouncesUpperBallAway() {
@@ -173,14 +170,16 @@ final class ArenaRulesTests: XCTestCase {
         XCTAssertGreaterThan(upper.verticalVelocity, 1.8)
     }
 
-    func testSmoothLumpHasRoundedHeightProfile() {
-        let center = ArenaTerrain.height(at: SIMD2<Float>(-2.15, 0.25))
-        let shoulder = ArenaTerrain.height(at: SIMD2<Float>(-1.4, 0.25))
-        let outside = ArenaTerrain.height(at: SIMD2<Float>(-0.4, 0.25))
+    func testArenaUsesReadableDeckTerraceAndRecessedLevels() {
+        let centralDeck = ArenaTerrain.height(at: .zero)
+        let recessedDiagonal = ArenaTerrain.height(at: SIMD2<Float>(1.35, 1.35))
+        let outerTerrace = ArenaTerrain.height(at: SIMD2<Float>(3.0, 0.9))
+        let cardinalBridge = ArenaTerrain.height(at: SIMD2<Float>(1.8, 0.1))
 
-        XCTAssertGreaterThan(center, shoulder)
-        XCTAssertGreaterThan(shoulder, outside)
-        XCTAssertGreaterThan(center, 0.68)
+        XCTAssertEqual(centralDeck, 0.62, accuracy: 0.001)
+        XCTAssertLessThan(recessedDiagonal, 0.05)
+        XCTAssertEqual(outerTerrace, 0.24, accuracy: 0.02)
+        XCTAssertGreaterThan(cardinalBridge, outerTerrace)
     }
 
     func testArcadeCollisionAddsBounceBeyondIncomingSpeed() {
