@@ -4,6 +4,8 @@ import UIKit
 
 final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
     private let session: GameSession
+    private let playerBuild: BallBuild
+    private let rivalBuild: BallBuild = .gyroTank
     let cameraNode = SCNNode()
 
     private let arenaNode = SCNNode()
@@ -34,8 +36,9 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
     private var roundIsActive = true
     private var isExternallyPaused = false
 
-    init(session: GameSession) {
+    init(session: GameSession, playerBuild: BallBuild = .wreckingRam) {
         self.session = session
+        self.playerBuild = playerBuild
         super.init()
         background.contents = UIColor(red: 0.015, green: 0.022, blue: 0.055, alpha: 1)
         configureLighting()
@@ -70,9 +73,10 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
             direction = groundDirection(from: playerPosition, to: rivalPosition)
         }
 
-        playerBody.velocity += SIMD2<Float>(direction.x, direction.z) * 3.9
+        playerBody.velocity += SIMD2<Float>(direction.x, direction.z)
+            * (3.9 * playerBuild.modifiers.boostMultiplier)
         localBoostCharge = 0
-        boostReadyAt = lastUpdateTime + 2.2
+        boostReadyAt = lastUpdateTime + playerBoostCooldown
         updateSession { $0.boostCharge = 0 }
         pulseBall(player, color: UIColor(red: 0.22, green: 0.82, blue: 1, alpha: 1))
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: 0.9)
@@ -91,8 +95,8 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         rivalBoostReadyAt = 0
         roundIsActive = true
         ballsWereTouching = false
-        playerBody = makeBody(at: SIMD2<Float>(0, 3.15))
-        rivalBody = makeBody(at: SIMD2<Float>(0, -3.15))
+        playerBody = makeBody(at: SIMD2<Float>(0, 3.15), build: playerBuild)
+        rivalBody = makeBody(at: SIMD2<Float>(0, -3.15), build: rivalBuild)
 
         player.removeFromParentNode()
         rival.removeFromParentNode()
@@ -102,11 +106,11 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         rebuildArena(radius: currentArenaRadius)
 
         player = makeBall(
-            shellColor: UIColor(red: 0.18, green: 0.72, blue: 1, alpha: 1),
+            shellColor: playerBuild.color,
             hamsterColor: UIColor(red: 0.96, green: 0.67, blue: 0.34, alpha: 1)
         )
         rival = makeBall(
-            shellColor: UIColor(red: 1, green: 0.29, blue: 0.39, alpha: 1),
+            shellColor: rivalBuild.color,
             hamsterColor: UIColor(red: 0.68, green: 0.58, blue: 0.52, alpha: 1)
         )
 
@@ -147,8 +151,14 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
 
         applyPlayerMovement()
         applyRivalAI(currentTime: currentTime)
-        playerBody.velocity = PlanarArenaPhysics.capVelocity(playerBody.velocity, maximum: 7.2)
-        rivalBody.velocity = PlanarArenaPhysics.capVelocity(rivalBody.velocity, maximum: 6.8)
+        playerBody.velocity = PlanarArenaPhysics.capVelocity(
+            playerBody.velocity,
+            maximum: 7.2 * playerBuild.modifiers.speedMultiplier
+        )
+        rivalBody.velocity = PlanarArenaPhysics.capVelocity(
+            rivalBody.velocity,
+            maximum: 6.8 * rivalBuild.modifiers.speedMultiplier
+        )
         advanceBody(&playerBody, deltaTime: Float(deltaTime))
         advanceBody(&rivalBody, deltaTime: Float(deltaTime))
         resolveBallCollision()
@@ -506,10 +516,11 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         } else {
             response = strength > 0.03 ? 0.078 : 0.026
         }
+        let tunedResponse = response * playerBuild.modifiers.steeringMultiplier
         playerBody.velocity = PlanarArenaPhysics.steer(
             velocity: playerBody.velocity,
             toward: SIMD2<Float>(movement.x, movement.z) * (5.35 * Float(strength)),
-            response: response
+            response: tunedResponse
         )
     }
 
@@ -531,12 +542,14 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         rivalBody.velocity = PlanarArenaPhysics.steer(
             velocity: rivalBody.velocity,
             toward: SIMD2<Float>(direction.x, direction.z) * 4.55,
-            response: rivalBody.isGrounded ? 0.056 : 0.014
+            response: (rivalBody.isGrounded ? 0.056 : 0.014)
+                * rivalBuild.modifiers.steeringMultiplier
         )
 
         if currentTime >= rivalBoostReadyAt,
            distanceXZ(playerPosition, rivalPosition) < 4.6 {
-            rivalBody.velocity += SIMD2<Float>(direction.x, direction.z) * 3.3
+            rivalBody.velocity += SIMD2<Float>(direction.x, direction.z)
+                * (3.3 * rivalBuild.modifiers.boostMultiplier)
             rivalBoostReadyAt = currentTime + 2.8
             pulseBall(rival, color: UIColor(red: 1, green: 0.3, blue: 0.4, alpha: 1))
         }
@@ -572,7 +585,10 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
 
     private func updateBoostCharge(currentTime: TimeInterval) {
         guard localBoostCharge < 1 else { return }
-        let nextCharge = min(max(1 - CGFloat((boostReadyAt - currentTime) / 2.2), 0), 1)
+        let nextCharge = min(
+            max(1 - CGFloat((boostReadyAt - currentTime) / playerBoostCooldown), 0),
+            1
+        )
         guard abs(nextCharge - localBoostCharge) > 0.025 || nextCharge == 1 else { return }
         localBoostCharge = nextCharge
         updateSession { $0.boostCharge = nextCharge }
@@ -655,12 +671,21 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
             first: &playerBody,
             second: &rivalBody,
             radius: ballRadius,
-            restitution: 0.94
+            restitution: 1.08
         )
         if collided, !ballsWereTouching {
             DispatchQueue.main.async {
-                UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: 0.78)
+                UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: 1)
             }
+            pulseBall(player, color: .white)
+            pulseBall(rival, color: UIColor(red: 1, green: 0.74, blue: 0.18, alpha: 1))
+            cameraNode.runAction(
+                .sequence([
+                    .moveBy(x: 0.08, y: 0.03, z: 0, duration: 0.035),
+                    .moveBy(x: -0.14, y: -0.05, z: 0, duration: 0.045),
+                    .moveBy(x: 0.06, y: 0.02, z: 0, duration: 0.04)
+                ])
+            )
         }
         ballsWereTouching = touching
     }
@@ -686,16 +711,25 @@ final class BallArenaScene: SCNScene, SCNSceneRendererDelegate {
         shell.simdOrientation = rotation * shell.simdOrientation
     }
 
-    private func makeBody(at position: SIMD2<Float>) -> PlanarArenaBody {
-        PlanarArenaBody(
+    private func makeBody(at position: SIMD2<Float>, build: BallBuild) -> PlanarArenaBody {
+        let modifiers = build.modifiers
+        return PlanarArenaBody(
             position: position,
             height: groundCenterHeight(at: position),
-            isGrounded: true
+            isGrounded: true,
+            mass: modifiers.mass,
+            impactPower: modifiers.impactPower,
+            restitutionBonus: modifiers.restitutionBonus,
+            landingBounceMultiplier: modifiers.landingBounceMultiplier
         )
     }
 
     private func groundCenterHeight(at position: SIMD2<Float>) -> Float {
         arenaSurfaceHeight + ArenaTerrain.height(at: position) + ballRadius
+    }
+
+    private var playerBoostCooldown: Double {
+        2.2 * playerBuild.modifiers.boostCooldownMultiplier
     }
 
     private func updateNameplates() {

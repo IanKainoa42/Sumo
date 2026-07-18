@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeView: View {
+    @Binding var selectedBuild: BallBuild
     let onPlay: () -> Void
     @State private var showingHowToPlay = false
 
@@ -13,6 +14,7 @@ struct HomeView: View {
                     HomeBrand()
                     ArenaPreview()
                     FeaturedMatchCard()
+                    BallWorkshopPicker(selectedBuild: $selectedBuild)
                     HomeActions(onPlay: onPlay, showingHowToPlay: $showingHowToPlay)
                 }
                 .padding(.horizontal, 20)
@@ -25,6 +27,131 @@ struct HomeView: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
+    }
+}
+
+private struct BallWorkshopPicker: View {
+    @Binding var selectedBuild: BallBuild
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("BOT LAB")
+                        .font(.system(size: 17, weight: .black, design: .rounded))
+                    Text("Pick a perk. Accept its quirk.")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.58))
+                }
+                Spacer()
+                Text("\(selectedIndex + 1) / \(BallBuild.allCases.count)")
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.45))
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(BallBuild.allCases) { build in
+                        BallBuildCard(
+                            build: build,
+                            isSelected: selectedBuild == build
+                        ) {
+                            withAnimation(.snappy(duration: 0.24)) {
+                                selectedBuild = build
+                            }
+                        }
+                    }
+                }
+            }
+            .contentMargins(.horizontal, 1, for: .scrollContent)
+        }
+    }
+
+    private var selectedIndex: Int {
+        BallBuild.allCases.firstIndex(of: selectedBuild) ?? 0
+    }
+}
+
+private struct BallBuildCard: View {
+    let build: BallBuild
+    let isSelected: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack {
+                    Image(systemName: build.icon)
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(Color(uiColor: build.color))
+                        .frame(width: 42, height: 42)
+                        .background(
+                            Color(uiColor: build.color).opacity(0.16),
+                            in: RoundedRectangle(cornerRadius: 13)
+                        )
+
+                    Spacer()
+
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(
+                            isSelected
+                                ? Color(uiColor: build.color)
+                                : .white.opacity(0.22)
+                        )
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(build.title)
+                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text(build.summary)
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .lineLimit(2)
+                        .frame(height: 30, alignment: .top)
+                }
+
+                HStack(spacing: 6) {
+                    BuildTrait(label: build.perk, icon: "plus", color: .green)
+                    BuildTrait(label: build.quirk, icon: "minus", color: .orange)
+                }
+            }
+            .padding(14)
+            .frame(width: 224, alignment: .leading)
+            .background(
+                Color(uiColor: build.color).opacity(isSelected ? 0.16 : 0.07),
+                in: RoundedRectangle(cornerRadius: 21, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 21, style: .continuous)
+                    .stroke(
+                        Color(uiColor: build.color).opacity(isSelected ? 0.82 : 0.22),
+                        lineWidth: isSelected ? 2 : 1
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            "\(build.title). Perk \(build.perk). Quirk \(build.quirk)"
+        )
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct BuildTrait: View {
+    let label: String
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        Label(label, systemImage: icon)
+            .font(.system(size: 8, weight: .black, design: .rounded))
+            .lineLimit(1)
+            .foregroundStyle(color)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(color.opacity(0.11), in: Capsule())
     }
 }
 
@@ -301,6 +428,6 @@ private struct RuleRow: View {
 }
 
 #Preview {
-    HomeView(onPlay: {})
+    HomeView(selectedBuild: .constant(.wreckingRam), onPlay: {})
         .preferredColorScheme(.dark)
 }

@@ -8,12 +8,16 @@ struct GameView: View {
     @State private var tiltController = TiltController()
     @State private var boostFeedback = 0
     @State private var tiltFeedback = 0
+    private let playerBuild: BallBuild
     private let onExit: () -> Void
 
-    init(onExit: @escaping () -> Void = {}) {
+    init(playerBuild: BallBuild = .wreckingRam, onExit: @escaping () -> Void = {}) {
         let session = GameSession()
+        self.playerBuild = playerBuild
         _session = State(initialValue: session)
-        _scene = State(initialValue: BallArenaScene(session: session))
+        _scene = State(
+            initialValue: BallArenaScene(session: session, playerBuild: playerBuild)
+        )
         self.onExit = onExit
     }
 
@@ -38,7 +42,7 @@ struct GameView: View {
             .allowsHitTesting(false)
 
             VStack(spacing: 0) {
-                GameHeader(session: session, onExit: onExit)
+                GameHeader(session: session, playerBuild: playerBuild, onExit: onExit)
                     .padding(.horizontal, 18)
                     .padding(.top, 10)
 
@@ -158,6 +162,7 @@ private struct CountdownView: View {
 
 private struct GameHeader: View {
     let session: GameSession
+    let playerBuild: BallBuild
     let onExit: () -> Void
 
     var body: some View {
@@ -219,6 +224,19 @@ private struct GameHeader: View {
             .background(.ultraThinMaterial, in: Capsule())
             .overlay(Capsule().stroke(.white.opacity(0.16), lineWidth: 1))
             .accessibilityLabel("\(session.timeRemaining) seconds remaining")
+
+            Label(playerBuild.perk, systemImage: playerBuild.icon)
+                .font(.system(size: 9, weight: .black, design: .rounded))
+                .tracking(0.8)
+                .foregroundStyle(Color(uiColor: playerBuild.color))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.black.opacity(0.24), in: Capsule())
+                .overlay(
+                    Capsule()
+                        .stroke(Color(uiColor: playerBuild.color).opacity(0.42), lineWidth: 1)
+                )
+                .accessibilityLabel("Active perk \(playerBuild.perk)")
         }
     }
 }

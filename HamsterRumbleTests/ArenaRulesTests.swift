@@ -113,8 +113,8 @@ final class ArenaRulesTests: XCTestCase {
         XCTAssertEqual(second.position.x - first.position.x, 1.1, accuracy: 0.001)
         XCTAssertLessThan(first.velocity.x, 0)
         XCTAssertGreaterThan(second.velocity.x, 0)
-        XCTAssertEqual(abs(first.velocity.x), 1.88, accuracy: 0.02)
-        XCTAssertEqual(abs(second.velocity.x), 1.88, accuracy: 0.02)
+        XCTAssertEqual(abs(first.velocity.x), 2.36, accuracy: 0.02)
+        XCTAssertEqual(abs(second.velocity.x), 2.36, accuracy: 0.02)
     }
 
     func testKickerRampLaunchesSphereIntoAir() {
@@ -181,5 +181,74 @@ final class ArenaRulesTests: XCTestCase {
         XCTAssertGreaterThan(center, shoulder)
         XCTAssertGreaterThan(shoulder, outside)
         XCTAssertGreaterThan(center, 0.68)
+    }
+
+    func testArcadeCollisionAddsBounceBeyondIncomingSpeed() {
+        var first = PlanarArenaBody(
+            position: SIMD2<Float>(0, 0),
+            velocity: SIMD2<Float>(2, 0)
+        )
+        var second = PlanarArenaBody(
+            position: SIMD2<Float>(0.9, 0),
+            velocity: SIMD2<Float>(-2, 0)
+        )
+
+        PlanarArenaPhysics.resolveSphereCollision(
+            first: &first,
+            second: &second,
+            radius: 0.55,
+            restitution: 1.08
+        )
+
+        XCTAssertLessThan(first.velocity.x, -2.5)
+        XCTAssertGreaterThan(second.velocity.x, 2.5)
+    }
+
+    func testHeavyBuildTakesLessKnockbackThanLightBuild() {
+        let heavy = BallBuild.wreckingRam.modifiers
+        let light = BallBuild.pogoShell.modifiers
+        var first = PlanarArenaBody(
+            position: SIMD2<Float>(0, 0),
+            velocity: SIMD2<Float>(2, 0),
+            mass: heavy.mass,
+            impactPower: heavy.impactPower,
+            restitutionBonus: heavy.restitutionBonus
+        )
+        var second = PlanarArenaBody(
+            position: SIMD2<Float>(0.9, 0),
+            velocity: SIMD2<Float>(-2, 0),
+            mass: light.mass,
+            impactPower: light.impactPower,
+            restitutionBonus: light.restitutionBonus
+        )
+
+        PlanarArenaPhysics.resolveSphereCollision(
+            first: &first,
+            second: &second,
+            radius: 0.55,
+            restitution: 1.08
+        )
+
+        XCTAssertLessThan(abs(first.velocity.x), abs(second.velocity.x))
+    }
+
+    func testEveryBallBuildHasARealTradeoff() {
+        for build in BallBuild.allCases {
+            XCTAssertFalse(build.perk.isEmpty)
+            XCTAssertFalse(build.quirk.isEmpty)
+            XCTAssertNotEqual(build.perk, build.quirk)
+        }
+        XCTAssertGreaterThan(
+            BallBuild.wreckingRam.modifiers.mass,
+            BallBuild.pogoShell.modifiers.mass
+        )
+        XCTAssertGreaterThan(
+            BallBuild.gyroTank.modifiers.steeringMultiplier,
+            BallBuild.chaosCoil.modifiers.steeringMultiplier
+        )
+        XCTAssertGreaterThan(
+            BallBuild.chaosCoil.modifiers.boostCooldownMultiplier,
+            BallBuild.gyroTank.modifiers.boostCooldownMultiplier
+        )
     }
 }

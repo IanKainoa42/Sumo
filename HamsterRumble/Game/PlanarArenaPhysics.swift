@@ -6,6 +6,10 @@ struct PlanarArenaBody {
     var height: Float = 0
     var verticalVelocity: Float = 0
     var isGrounded = true
+    var mass: Float = 1
+    var impactPower: Float = 1
+    var restitutionBonus: Float = 0
+    var landingBounceMultiplier: Float = 1
 }
 
 enum PlanarArenaPhysics {
@@ -79,7 +83,8 @@ enum PlanarArenaPhysics {
         guard body.height < ground else { return }
         body.height = ground
         if body.verticalVelocity < -1.35 {
-            body.verticalVelocity = -body.verticalVelocity * 0.38
+            let bounce = min(0.38 * body.landingBounceMultiplier, 0.68)
+            body.verticalVelocity = -body.verticalVelocity * bounce
             body.isGrounded = false
         } else {
             body.verticalVelocity = 0
@@ -134,11 +139,16 @@ enum PlanarArenaPhysics {
         let normal = distance > 0.0001
             ? delta / distance
             : SIMD3<Float>(1, 0, 0)
-        let correction = normal * ((diameter - distance) / 2)
-        first.position -= SIMD2<Float>(correction.x, correction.z)
-        first.height -= correction.y
-        second.position += SIMD2<Float>(correction.x, correction.z)
-        second.height += correction.y
+        let firstInverseMass = 1 / max(first.mass, 0.1)
+        let secondInverseMass = 1 / max(second.mass, 0.1)
+        let inverseMassTotal = firstInverseMass + secondInverseMass
+        let correction = normal * (diameter - distance)
+        let firstCorrection = correction * (firstInverseMass / inverseMassTotal)
+        let secondCorrection = correction * (secondInverseMass / inverseMassTotal)
+        first.position -= SIMD2<Float>(firstCorrection.x, firstCorrection.z)
+        first.height -= firstCorrection.y
+        second.position += SIMD2<Float>(secondCorrection.x, secondCorrection.z)
+        second.height += secondCorrection.y
 
         let firstVelocity = SIMD3<Float>(
             first.velocity.x,
@@ -156,9 +166,17 @@ enum PlanarArenaPhysics {
             + relativeVelocity.z * normal.z
 
         if closingSpeed < 0 {
-            let impulse = -(1 + restitution) * closingSpeed / 2
-            let firstResult = firstVelocity - normal * impulse
-            let secondResult = secondVelocity + normal * impulse
+            let effectiveRestitution = min(
+                restitution + (first.restitutionBonus + second.restitutionBonus) / 2,
+                1.32
+            )
+            let baseImpulse = -(1 + effectiveRestitution) * closingSpeed / inverseMassTotal
+            let arcadeKick = closingSpeed < -0.35
+                ? 0.48 * (first.impactPower + second.impactPower) / 2
+                : 0
+            let impulse = baseImpulse + arcadeKick
+            let firstResult = firstVelocity - normal * (impulse * firstInverseMass)
+            let secondResult = secondVelocity + normal * (impulse * secondInverseMass)
             first.velocity = SIMD2<Float>(firstResult.x, firstResult.z)
             first.verticalVelocity = firstResult.y
             second.velocity = SIMD2<Float>(secondResult.x, secondResult.z)
